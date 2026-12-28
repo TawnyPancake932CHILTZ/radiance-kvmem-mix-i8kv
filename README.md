@@ -41,6 +41,12 @@ The story behind it is in [ORIGIN.md](ORIGIN.md) / [ORIGIN.en.md](ORIGIN.en.md).
 
 Source snapshots (git archive tarballs) and SHA256 are in [snapshots/](snapshots/README.md) and [MIX_FREEZE.md](MIX_FREEZE.md); the exact combination and hashes are in [MIX_FREEZE.md](MIX_FREEZE.md).
 
+## Architecture scope / portability
+
+本实验针对 **RDNA3／gfx11 路径**，其他 RDNA3 型号在架构上具有潜在可移植性。**当前仅在 RX 7800 XT／gfx1101／Windows 上完成实测。** 其他型号需要从源码针对对应架构重新构建，并独立验证数值正确性、长上下文召回、KVMem 回收和性能。**不能直接复用 gfx1101 二进制，也不能保证获得相同结果。**
+
+This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are potentially portable at the architecture level. **It has only been tested on RX 7800 XT / gfx1101 / Windows.** Other models require rebuilding from source for the target architecture and independently validating numerical correctness, long-context recall, KVMem eviction/replay, and performance. **Do not reuse the gfx1101 binaries directly; identical results are not guaranteed.**
+
 ## What was tested (tested mix `b589ab1` + `1902525`)
 
 | Test | Prompt / setup | Result |

@@ -3,6 +3,9 @@
 > **Experimental / mixed.** Read the Upstream Supersession Notice at the top of [README.md](README.md) first. This is not a clean Radiance 2.9 port and not a production installer.  
 > This tutorial is written for the exact tested mix: Radiance `1902525` + KVMem `b589ab1` + Qwen4-35B-A3B IQ4R-V4 DF2 + i8 KV + DFlash2-7, Windows + RX 7800 XT (gfx1101), 16 GB VRAM, 32 GB system RAM.
 
+
+> **Architecture scope:** this guide and the tested binaries target RDNA3/gfx11, with validation only on RX 7800 XT / gfx1101 / Windows. Other RDNA3 models are potentially portable at the architecture level but must be rebuilt from source for their target architecture and independently validated (numerical correctness, long-context recall, KVMem eviction, performance). Do not reuse the gfx1101 binaries directly; identical results are not guaranteed.
+
 ## Honest difficulty assessment
 
 **First-time manual reproduction: not easy.** Expect roughly **1–2 hours** if you already know Windows C++/ROCm builds, and longer if you do not. The hard part is the toolchain, not the URL/API:
