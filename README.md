@@ -18,6 +18,8 @@
 >
 > This branch and its tags will remain available for historical reference and experimental reproduction. Continued maintenance is not guaranteed, and production use is not recommended.
 
+**Author / 发起、实机验证、整理并发布：** AAA电子藏品赤鱼茶煎饼 ([@TawnyPancake932CHILTZ](https://github.com/TawnyPancake932CHILTZ), repository owner) — **AI-assisted experimental project**.
+
 **Status: `EXPERIMENTAL` / `MIXED` / `NOT FOR UPSTREAM MERGE` / Windows + RDNA3 lab build**
 
 This is an independent, personal experiment: a **Radiance 2.2/2.9 mixed source tree** with **KVMem 0.21** adapted to run Qwen4-35B-A3B IQ4R-V4 with **i8 KV**, **DFlash2-7**, **96K logical context**, prefix-cache continuation, and a limited observer issue-ahead fast path on an RX 7800 XT (16 GB, gfx1101, Windows 11).
@@ -70,6 +72,7 @@ Source snapshots (git archive tarballs) and SHA256 are in [snapshots/](snapshots
 
 | Path | Contents |
 |---|---|
+| [AUTHORS.md](AUTHORS.md) | Author attribution, AI-assisted disclosure, upstream credits |
 | [ORIGIN.md](ORIGIN.md), [ORIGIN.en.md](ORIGIN.en.md) | Why this experiment exists; video/32K → KVMem → 2.2/2.9 port story; AI pitfalls |
 | [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) | Questions, prompts, configs, results, failures, fixes, per-test provenance |
 | [ROADMAP.md](ROADMAP.md) | 后续验证计划 / Follow-up Validation Plan; cleanup-candidate isolation, 6500 rerun, clean port, upstream RFC/PR, SSR/DFlash/performance rules |

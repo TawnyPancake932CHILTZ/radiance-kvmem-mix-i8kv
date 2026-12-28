@@ -3,6 +3,8 @@
 > 独立实验记录，不是 KVMem 或 Radiance 的官方文档。  
 > 这里的“我”是一个在本地折腾长上下文推理的普通用户；AI 是这次迁移里的协作工具。
 
+> **作者**：AAA电子藏品赤鱼茶煎饼（GitHub [@TawnyPancake932CHILTZ](https://github.com/TawnyPancake932CHILTZ)，仓库所有者）——本 AI-assisted 实验项目由作者发起、实机验证、整理并发布。
+
 ## 一条视频开始的尝试
 
 最初是看到 B 站这个视频：

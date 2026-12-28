@@ -3,6 +3,8 @@
 > An independent experiment log, not official documentation for KVMem or Radiance.  
 > "I" here is an ordinary local-inference tinkerer; AI was the tool I used for much of the porting work.
 
+> **Author:** AAA电子藏品赤鱼茶煎饼 (GitHub [@TawnyPancake932CHILTZ](https://github.com/TawnyPancake932CHILTZ), repository owner) — this AI-assisted experimental project was initiated, validated on real hardware, organized, and published by the author.
+
 ## How a Bilibili video started it
 
 I first came across this video on Bilibili:
