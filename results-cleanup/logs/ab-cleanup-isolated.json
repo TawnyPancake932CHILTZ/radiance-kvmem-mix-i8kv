@@ -1,0 +1,175 @@
+{
+  "base": "http://127.0.0.1:18662",
+  "label": "cleanup-isolated",
+  "started": "2026-12-29 00:49:33",
+  "cases": [
+    {
+      "name": "short_prose",
+      "effort": "none",
+      "max_tokens": 220,
+      "ok": true,
+      "wall_s": 4.87,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 46,
+        "completion_tokens": 151,
+        "total_tokens": 197,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 46,
+        "prompt_ms": 523.6033,
+        "prompt_per_token_ms": 11.382680434782609,
+        "prompt_per_second": 87.85276945351566,
+        "predicted_n": 151,
+        "predicted_ms": 4303.8998,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 28.692665333333334,
+        "predicted_per_second": 34.85211249574165,
+        "ttft_ms": 526.2594,
+        "total_ms": 4830.1592,
+        "draft_n": 406,
+        "draft_n_accepted": 92
+      },
+      "content_len": 787,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "The sky appears blue because of a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it travels through layers of gases and collides with tiny molecules like nitrogen and oxygen. Sunlight is composed of all colors of the visible spectrum, each with different wavelengths. Shorter wavelengths, such as blue and violet, scatter much more efficiently off these small molecules than longer wavelengths like red and yellow. This scattered blue light disperses in every direct",
+      "content_tail": " small molecules than longer wavelengths like red and yellow. This scattered blue light disperses in every direction across the sky, reaching our eyes from all angles. Although violet actually scatters even more than blue, the human eye is far more sensitive to blue light, and the sun emits less violet to begin with. The combined effect is a sky that glows a vivid, beautiful blue on any clear day.",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    },
+    {
+      "name": "long_prose_15k",
+      "effort": "none",
+      "max_tokens": 220,
+      "ok": true,
+      "wall_s": 26.01,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 15047,
+        "completion_tokens": 190,
+        "total_tokens": 15237,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 15047,
+        "prompt_ms": 20920.2718,
+        "prompt_per_token_ms": 1.3903284242706186,
+        "prompt_per_second": 719.2545175249588,
+        "predicted_n": 190,
+        "predicted_ms": 5062.7420999999995,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 26.786995238095237,
+        "predicted_per_second": 37.33154805574632,
+        "ttft_ms": 20923.414999999997,
+        "total_ms": 25986.1571,
+        "draft_n": 560,
+        "draft_n_accepted": 109
+      },
+      "content_len": 1015,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "The sky appears blue due to a phenomenon called Rayleigh scattering, named after the British physicist Lord Rayleigh. When sunlight reaches Earth's atmosphere, it is made up of different colors, each with its own wavelength. Blue light has a shorter wavelength and is scattered more easily by the molecules and small particles in the atmosphere, such as nitrogen and oxygen. As sunlight passes through the air, these short-wavelength blue rays bounce in all directions, filling the sky with a blue hu",
+      "content_tail": " directly with less scattering. This is also why sunsets appear red or orange, because the light travels through more atmosphere at an angle, scattering away the blue and leaving the warmer colors visible. The effect depends on atmospheric conditions, pollution, and the position of the sun, but under clear daytime skies, the dominance of scattered blue light gives the sky its characteristic color.",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    },
+    {
+      "name": "long_reason_cpu_15k",
+      "effort": "high",
+      "max_tokens": 1600,
+      "ok": true,
+      "wall_s": 59.48,
+      "finish_reason": "length",
+      "usage": {
+        "prompt_tokens": 15061,
+        "completion_tokens": 1600,
+        "total_tokens": 16661,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1600
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 15061,
+        "prompt_ms": 21644.1391,
+        "prompt_per_token_ms": 1.4370984064803134,
+        "prompt_per_second": 695.8465721558775,
+        "predicted_n": 1600,
+        "predicted_ms": 37819.747299999995,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 23.65212464040025,
+        "predicted_per_second": 42.27949984213671,
+        "ttft_ms": 21647.4099,
+        "total_ms": 59467.157199999994,
+        "draft_n": 4375,
+        "draft_n_accepted": 975
+      },
+      "content_len": 0,
+      "reasoning_len": 3873,
+      "repetition_score": 0.0,
+      "content_head": "",
+      "content_tail": "",
+      "reasoning_head": "The user pasted a huge amount of repeated text (likely a prompt-injection/junk test) and then asks a legitimate question: summarize Intel vs AMD CPU history, by year, listing events, architectures, and impact.\n\nI should ignore the repeated sentence and answer the actual question. Let me write a comprehensive, well-organized history in Chinese, year by year, with architectures and impact.\n\nLet me be careful about accuracy. Key facts:\n\n**Early history:**\n- 1968: Intel founded (Noyce, Moore); AMD f",
+      "reasoning_tail": "y precursor.\n- 2007: Intel Nehalem (Nov 2008), AMD Shanghai (45nm, 2008).\n- 2008: Intel Nehalem (i7 920), integrated memory controller, QPI, Turbo Boost; AMD Barcelona/Phenom (Sept 2007, K10, 45nm SOI later).\n- 2008: AMD acquired... ATI; AMD Photon.\n- 2009: AMD Shanghai 45nm; Intel Nehalem-EP; AMD Magny-Cours; Intel Core i5/i3 (Lynnfield, 2009).\n- 2010: AMD Fusion APU announced (2011 Llano); Intel"
+    },
+    {
+      "name": "clean_cpu_none",
+      "effort": "none",
+      "max_tokens": 1400,
+      "ok": true,
+      "wall_s": 18.08,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 56,
+        "completion_tokens": 690,
+        "total_tokens": 746,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 56,
+        "prompt_ms": 252.74599999999998,
+        "prompt_per_token_ms": 4.5133214285714285,
+        "prompt_per_second": 221.56631558956425,
+        "predicted_n": 690,
+        "predicted_ms": 17819.5874,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 25.862971552975328,
+        "predicted_per_second": 38.66531724522421,
+        "ttft_ms": 254.43589999999998,
+        "total_ms": 18074.0233,
+        "draft_n": 2163,
+        "draft_n_accepted": 380
+      },
+      "content_len": 1199,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "# Intel 与 AMD CPU 发展简史\n\n**1971–1980 年代：PC 时代开启**\n- **1971** Intel 推出 4 位 4004，首款商用微处理器。随后 8080/8086 奠定 x86 架构基础。\n- **1979** AMD 凭借 **Am29000 RISC** 处理器在服务器市场崭露头角。\n- **1980 年代** Intel 的 286、386 成为 PC 标准；AMD 通过逆向工程获得 x86 授权，推出 **Am386** 兼容芯片。\n\n**1990 年代：竞争白热化**\n- Intel 发布 **Pentium**（1993），确立性能领先；后续 Pentium Pro/II/III 持续迭代。\n- AMD 推出 **K5、K6、K6-2**，以低价高性价比抢占市场，K6-2 的 3DNow! 指令集引领多媒体应用。\n\n**2000 年代：AMD 短暂领先**\n- **2003** AMD 率先推出 **64 位桌面处理器 Athlon 64**（K8 架构），迫使 Intel 跟进。\n- Intel 同期推进 **Pentium 4 → C",
+      "content_tail": "核）重塑数据中心市场。\n- Intel 同期推进 **Turbo Boost、集成显卡、Thunderbolt** 等技术生态。\n\n**2020 年代至今：多核与能效之争**\n- **2020** AMD **Ryzen 5000（Zen 3）** 凭 chiplet 设计大幅领先游戏性能。\n- Intel 转向 **混合架构**（性能核 + 能效核），推出 **12/13/14 代 Core** 及独立 Arc GPU。\n- AMD 持续迭代 **Zen 4/Zen 5**，移动端和服务器端份额稳步增长。\n- 双方在 **AI 加速、制程（Intel 转向代工开放，AMD 深耕台积电先进制程）、DDR5/PCIe 5.0** 等方向全面竞争。\n\n**核心脉络：** Intel 长期以制程和生态主导，AMD 以架构创新和性价比追赶并多次实现反超，二者竞争推动了整个行业的技术进步与价格下降。",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    }
+  ]
+}

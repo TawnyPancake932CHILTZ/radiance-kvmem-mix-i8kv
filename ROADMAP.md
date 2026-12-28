@@ -64,6 +64,13 @@ ssd-cache-cleanup/
   - boundary/pressure 行为
 - 只有隔离重建并完成上述回归后，才能把 cleanup 结论写成“验证通过/未通过”；通过后再决定是否发布新版本/tag，不覆盖 v0.1.0。
 
+## 1.1 cleanup 隔离重跑状态（2026-12-29）
+
+- 已完成独立 worktree（`experiments/mix-cleanup/`）、独立 build（`experiments/build-cleanup/`）、logs/state/results/SSD cache 隔离。
+- 结果在 `results-cleanup/`（不覆盖 v0.1.0 报告）；核心回归无 crash/失败：A/B、4500、90K 正确、prefix 命中、abort 恢复、6500 单样本。
+- 仍需注意：A/B 是单次运行，cleanup 数值较高（34.9/37.3/42.3/38.7 vs baseline single 31.3/33.2/34.0/33.5），**不能据此宣称提速或统计等价**；需同环境多次运行/冷热缓存分开；cleanup candidate 仍保持候选，不改 v0.1.0 tag。
+- 详见 `results-cleanup/README.md` 与 `CLEANUP_VALIDATION.md`。
+
 ## 2. 先补跑 6500 复读测试（低成本高优先级）
 
 - 文档当前已说明：6500-token 跨 budget 的 “Hector Ruiz” 语义复读是**早期 build 曾观察到**，**尚未在 tested mix `b589ab1` 重跑**；不能直接写成 frozen mix 的确定缺陷。

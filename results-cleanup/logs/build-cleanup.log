@@ -1,0 +1,616 @@
+-- The C compiler identification is Clang 24.0.0 with GNU-like command-line
+-- The CXX compiler identification is Clang 24.0.0 with GNU-like command-line
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: H:/LocalAI/sdk/rocm-10.1.0-gfx110x/lib/llvm/bin/clang.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: H:/LocalAI/sdk/rocm-10.1.0-gfx110x/lib/llvm/bin/clang++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- radiance: HIP backend ON, targets gfx1101
+-- Performing Test RAD_LINKER_BUILD_ID
+-- Performing Test RAD_LINKER_BUILD_ID - Success
+-- The HIP compiler identification is Clang 24.0.0 with GNU-like command-line
+-- Detecting HIP compiler ABI info
+-- Detecting HIP compiler ABI info - done
+-- Check for working HIP compiler: H:/LocalAI/sdk/rocm-10.1.0-gfx110x/lib/llvm/bin/clang++.exe - skipped
+-- Detecting HIP compile features
+-- Detecting HIP compile features - done
+-- radiance: HIP Release flags '-O3 -DNDEBUG'
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - not found
+-- Check if compiler accepts -pthread
+-- Check if compiler accepts -pthread - no
+-- Found Threads: TRUE
+-- radiance: no libavformat -- image, video and audio input will be refused
+-- radiance: no RAD_PDFIUM_DIR -- PDF document parts will be refused
+-- radiance: no libomp under C:/Program Files/LLVM (RAD_LLVM_ROOT) -- host kernels run single-threaded
+-- Found Python3: <LAB>\venv\Scripts\python.exe (found version "3.12.16") found components: Interpreter
+-- radiance: still images via stb_image (no video, audio or image encoding)
+-- libr4d: RDNA4 (gfx12xx) only, and this build targets gfx1101 -- not built
+-- libhalo: RDNA 3.5 (gfx115x) only, and this build targets gfx1101 -- not built
+-- libr2d: RDNA2 (gfx103x, gfx10-3-generic) only, and this build targets gfx1101 -- not built
+-- libv20: Vega 20 (gfx906) only, and this build targets gfx1101 -- not built
+-- libcdna: AMD CDNA1 (gfx908) only, and this build targets gfx1101 -- not built
+-- libavx: compiled ISA levels 0;1;2;3
+-- glm: no device build for gfx12 here -- only the host reference is built
+-- Configuring done (15.9s)
+-- Generating done (2.1s)
+-- Build files have been written to: <LAB>/experiments/build-cleanup
+[0/2] Re-checking globbed directories...
+[1/272] Building CXX object core/CMakeFiles/rad_simd.dir/util/simd.cpp.obj
+[2/272] Building C object CMakeFiles/rad_win32.dir/win/compat/rad_win32.c.obj
+[3/272] Linking C static library rad_win32.lib
+[4/272] Building CXX object core/CMakeFiles/rad_simd_lvl0.dir/util/simd_kernels.cpp.obj
+[5/272] Building CXX object core/CMakeFiles/rad_simd_lvl1.dir/util/simd_kernels.cpp.obj
+[6/272] Building CXX object core/CMakeFiles/rad_simd_lvl3.dir/util/simd_kernels.cpp.obj
+[7/272] Building CXX object core/CMakeFiles/rad_simd_lvl2.dir/util/simd_kernels.cpp.obj
+[8/272] Building CXX object core/CMakeFiles/rad_simd_lvl4.dir/util/simd_kernels.cpp.obj
+[9/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/unicode.cpp.obj
+[10/272] Linking CXX static library core\rad_simd.lib
+[11/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/src/unicode-data.cpp.obj
+[12/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/jinja/lexer.cpp.obj
+[13/272] Building CXX object core/CMakeFiles/rad_json.dir/util/json.cpp.obj
+[14/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/jinja/string.cpp.obj
+[15/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/jinja/parser.cpp.obj
+[16/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/src/unicode.cpp.obj
+[17/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/jinja/runtime.cpp.obj
+[18/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/jinja/caps.cpp.obj
+[19/272] Building C object vendor/CMakeFiles/rad_vendor_yyjson.dir/yyjson/yyjson.c.obj
+[20/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/shim/llama_shim.cpp.obj
+[21/272] Linking C static library vendor\rad_vendor_yyjson.lib
+[22/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/chat-auto-parser-generator.cpp.obj
+[23/272] Linking CXX static library core\rad_json.lib
+[24/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/chat-peg-parser.cpp.obj
+[25/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/chat-auto-parser-helpers.cpp.obj
+[26/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/jinja/value.cpp.obj
+[27/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/mean_key_retrieval.cpp.obj
+[28/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/kvmem_runtime.cpp.obj
+[29/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_scoring.cpp.obj
+[30/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/kvmem_store.cpp.obj
+[31/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_query.cpp.obj
+[32/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/qsa_indexer.cpp.obj
+[33/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/raw_kv_store.cpp.obj
+[34/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/graph_recall.cpp.obj
+[35/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/chat-diff-analyzer.cpp.obj
+[36/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/peg-parser.cpp.obj
+[37/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_request.cpp.obj
+[38/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/chat.cpp.obj
+[39/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_probe_selection.cpp.obj
+[40/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_output_scope.cpp.obj
+[41/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_selection.cpp.obj
+[42/272] Building CXX object vendor/CMakeFiles/rad_vendor_llama.dir/llama/common/json-schema-to-grammar.cpp.obj
+[43/272] Building CXX object vendor/CMakeFiles/rad_vendor_ryml.dir/shim/ryml_impl.cpp.obj
+[44/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_import.cpp.obj
+[45/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_memory.cpp.obj
+[46/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_options.cpp.obj
+[47/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_window.cpp.obj
+[48/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/layerwise_pressure.cpp.obj
+[49/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/kv_content.cpp.obj
+[50/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/rope.cpp.obj
+[51/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/prefix_checkpoint.cpp.obj
+[52/272] Linking CXX static library vendor\rad_vendor_llama.lib
+[53/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/native_kv_payload.cpp.obj
+[54/272] Linking CXX static library vendor\rad_vendor_ryml.lib
+[55/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/checkpoint_policy.cpp.obj
+[56/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/query_projection_tape.cpp.obj
+[57/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/third_party/kvmem-vllm/src/kvmem_repository.cpp.obj
+[58/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/host_kv_storage.cpp.obj
+[59/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/session_memory.cpp.obj
+[60/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/memory_contract.cpp.obj
+[61/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/src/host/spill_io.cpp.obj
+[62/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/third_party/kvmem-vllm/src/kvmem_gc.cpp.obj
+[63/272] Building CXX object core/CMakeFiles/rad_core.dir/device/directio.cpp.obj
+[64/272] Building CXX object kvmem-core/CMakeFiles/kvmem.dir/third_party/kvmem-vllm/src/kvmem_repository_gc.cpp.obj
+[65/272] Building CXX object core/CMakeFiles/rad_core.dir/util/rowpool.cpp.obj
+[66/272] Building CXX object core/CMakeFiles/rad_core.dir/device/aql_code.cpp.obj
+[67/272] Building CXX object core/CMakeFiles/rad_core.dir/platform/file.cpp.obj
+[68/272] Building CXX object core/CMakeFiles/rad_core.dir/platform/module.cpp.obj
+[69/272] Building CXX object core/CMakeFiles/rad_core.dir/util/rad_util.cpp.obj
+[70/272] Building CXX object core/CMakeFiles/rad_core.dir/util/stallwatch.cpp.obj
+[71/272] Building CXX object core/CMakeFiles/rad_core.dir/device/hip.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip.cpp:92:15: warning: unused variable 'kMaxVramNodes' [-Wunused-const-variable]
+   92 | constexpr int kMaxVramNodes = 64;
+      |               ^~~~~~~~~~~~~
+1 warning generated.
+[72/272] Building CXX object core/CMakeFiles/rad_core.dir/device/hipstream.cpp.obj
+[73/272] Building CXX object core/CMakeFiles/rad_core.dir/plugin/bands.cpp.obj
+[74/272] Building CXX object core/CMakeFiles/rad_core.dir/device/dispatch.cpp.obj
+[75/272] Building CXX object core/CMakeFiles/rad_core.dir/device/host.cpp.obj
+[76/272] Building CXX object vendor/CMakeFiles/rad_vendor_httplib.dir/cpp-httplib/httplib.cpp.obj
+[77/272] Building CXX object core/CMakeFiles/rad_core.dir/plugin/schema.cpp.obj
+[78/272] Linking CXX static library vendor\rad_vendor_httplib.lib
+[79/272] Building CXX object core/CMakeFiles/rad_core.dir/plugin/options.cpp.obj
+[80/272] Building CXX object core/CMakeFiles/rad_core.dir/build/rad_bufplan.cpp.obj
+[81/272] Building CXX object core/CMakeFiles/rad_core.dir/device/hip_runtime.cpp.obj
+In file included from <LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:27:
+<LAB>/experiments/mix-cleanup/radiance/core/device\hip_pass_span.h:11:48: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   11 |         ~Probe(){ for(auto& s:slots)if(s.ready)hipEventDestroy(s.ready); if(device)hipFree(device); if(host)hipHostFree(host); }
+      |                                                ^~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device\hip_pass_span.h:11:84: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   11 |         ~Probe(){ for(auto& s:slots)if(s.ready)hipEventDestroy(s.ready); if(device)hipFree(device); if(host)hipHostFree(host); }
+      |                                                                                    ^~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device\hip_pass_span.h:11:109: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   11 |         ~Probe(){ for(auto& s:slots)if(s.ready)hipEventDestroy(s.ready); if(device)hipFree(device); if(host)hipHostFree(host); }
+      |                                                                                                             ^~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:36:33: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   36 |     ~OpClockProbe() { if(ticks) hipFree(ticks); }
+      |                                 ^~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:150:43: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  150 |         ~Ring(){for(auto& s:slots){if(s.a)hipEventDestroy(s.a);if(s.b)hipEventDestroy(s.b);}}};
+      |                                           ^~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:150:71: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  150 |         ~Ring(){for(auto& s:slots){if(s.a)hipEventDestroy(s.a);if(s.b)hipEventDestroy(s.b);}}};
+      |                                                                       ^~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:295:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  295 |         hipEventRecord(begin,s);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:297:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  297 |         hipEventRecord(end,s);if(hipEventSynchronize(end)!=hipSuccess)return RAD_E_DEVICE;
+      |         ^~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:298:25: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  298 |         float copy_ms=0;hipEventElapsedTime(&copy_ms,begin,end);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:304:13: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  304 |             hipEventRecord(begin,s);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:306:13: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  306 |             hipEventRecord(end,s);if(hipEventSynchronize(end)!=hipSuccess)return RAD_E_DEVICE;
+      |             ^~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:308:24: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  308 |             float ms=0;hipEventElapsedTime(&ms,begin,end);
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:317:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  317 |     hipStreamSynchronize(s);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:318:14: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  318 |     if(begin)hipEventDestroy(begin);if(end)hipEventDestroy(end);if(copy)hipFree(copy);
+      |              ^~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:318:44: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  318 |     if(begin)hipEventDestroy(begin);if(end)hipEventDestroy(end);if(copy)hipFree(copy);
+      |                                            ^~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:318:73: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  318 |     if(begin)hipEventDestroy(begin);if(end)hipEventDestroy(end);if(copy)hipFree(copy);
+      |                                                                         ^~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/device/hip_runtime.cpp:479:13: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  479 |             hipMemPoolDestroy(entry.pool);native_pools.erase(device);return nullptr;
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+17 warnings generated.
+[82/272] Building CXX object core/CMakeFiles/rad_core.dir/plugin/select.cpp.obj
+[83/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/arena.cpp.obj
+[84/272] Building CXX object core/CMakeFiles/rad_core.dir/plugin/loader.cpp.obj
+[85/272] Building CXX object core/CMakeFiles/rad_core.dir/device/paging.cpp.obj
+[86/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/kvbind.cpp.obj
+[87/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/rank_barrier.cpp.obj
+[88/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/rowprefetch.cpp.obj
+[89/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/wtab.cpp.obj
+[90/272] Building CXX object core/CMakeFiles/rad_core.dir/build/rad_builder.cpp.obj
+[91/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/oracle.cpp.obj
+[92/272] Building CXX object core/CMakeFiles/rad_core.dir/build/startup.cpp.obj
+[93/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/cputail.cpp.obj
+[94/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/ctx.cpp.obj
+[95/272] Building CXX object core/CMakeFiles/rad_core.dir/build/rad_graph.cpp.obj
+[96/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/tierexec.cpp.obj
+[97/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/issue.cpp.obj
+[98/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/hostarena.cpp.obj
+[99/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/pools.cpp.obj
+[100/272] Building CXX object core/CMakeFiles/rad_core.dir/runtime/xprefetch.cpp.obj
+[101/272] Building CXX object core/CMakeFiles/rad_core.dir/sched/advance.cpp.obj
+[102/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/parcel.cpp.obj
+[103/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/ckpt_store.cpp.obj
+[104/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/vram_budget.cpp.obj
+[105/272] Building CXX object core/CMakeFiles/rad_core.dir/sched/derive.cpp.obj
+[106/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/kvtier.cpp.obj
+[107/272] Building CXX object core/CMakeFiles/rad_core.dir/sched/draft.cpp.obj
+[108/272] Building CXX object core/CMakeFiles/rad_core.dir/sched/geometry.cpp.obj
+[109/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/kv.cpp.obj
+[110/272] Building CXX object core/CMakeFiles/rad_core.dir/sched/ngram.cpp.obj
+[111/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/prefix_file.cpp.obj
+[112/272] Building CXX object core/CMakeFiles/rad_core.dir/sched/lookup.cpp.obj
+[113/272] Building CXX object core/CMakeFiles/rad_core.dir/mem/prefix.cpp.obj
+[114/272] Building CXX object core/CMakeFiles/rad_core.dir/sample/accept.cpp.obj
+[115/272] Building CXX object core/CMakeFiles/rad_core.dir/sched/batch.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/sched/batch.cpp:669:84: warning: format specifies type 'int' but the argument has type 'int64_t' (aka 'long long') [-Wformat]
+  668 |             RAD_ERR("step batch: request %llu media item %d has %zu aux planes, encoder expects %d",
+      |                                                                                                 ~~
+      |                                                                                                 %lld
+  669 |                     (unsigned long long)e.seq, (int)run->item, it.aux_embd.size(), encoder.n_aux);
+      |                                                                                    ^~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:122:39: note: expanded from macro 'RAD_ERR'
+  122 | #define RAD_ERR(...)   RAD_LOG(Error, __VA_ARGS__)
+      |                                       ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:120:67: note: expanded from macro 'RAD_LOG'
+  120 |              ::rad::log_emit(::rad::Log::lvl, __FILE__, __LINE__, __VA_ARGS__); } while (0)
+      |                                                                   ^~~~~~~~~~~
+1 warning generated.
+[116/272] Building CXX object core/CMakeFiles/rad_core.dir/place/heat.cpp.obj
+[117/272] Building CXX object core/CMakeFiles/rad_core.dir/place/stager.cpp.obj
+[118/272] Building CXX object core/CMakeFiles/rad_core.dir/sample/word_scan.cpp.obj
+[119/272] Building CXX object core/CMakeFiles/rad_core.dir/sample/grammar.cpp.obj
+[120/272] Building CXX object core/CMakeFiles/rad_core.dir/place/planner.cpp.obj
+[121/272] Building CXX object core/CMakeFiles/rad_core.dir/sample/host_ref.cpp.obj
+[122/272] Building CXX object core/CMakeFiles/rad_core.dir/place/xstats.cpp.obj
+[123/272] Building CXX object core/CMakeFiles/rad_core.dir/text/gguf.cpp.obj
+[124/272] Building CXX object core/CMakeFiles/rad_core.dir/sample/sampler.cpp.obj
+[125/272] Building CXX object core/CMakeFiles/rad_core.dir/text/tokenizer_bpe.cpp.obj
+[126/272] Building CXX object core/CMakeFiles/rad_core.dir/sample/gbnf.cpp.obj
+[127/272] Building CXX object core/CMakeFiles/rad_core.dir/place/mover.cpp.obj
+[128/272] Building CXX object core/CMakeFiles/rad_core.dir/text/tokenizer_ucd.cpp.obj
+[129/272] Building CXX object core/CMakeFiles/rad_core.dir/text/tokenizer_grapheme_ucd.cpp.obj
+[130/272] Building CXX object core/CMakeFiles/rad_core.dir/sched/scheduler.cpp.obj
+[131/272] Building CXX object core/CMakeFiles/rad_core.dir/text/tokenizer_grapheme.cpp.obj
+[132/272] Building CXX object core/CMakeFiles/rad_core.dir/text/tokenizer_nfc.cpp.obj
+[133/272] Building CXX object core/CMakeFiles/rad_core.dir/sample/gbnf_mask.cpp.obj
+[134/272] Building CXX object core/CMakeFiles/rad_core.dir/text/chat.cpp.obj
+[135/272] Building CXX object core/CMakeFiles/rad_core.dir/text/unicode_norm_data.cpp.obj
+[136/272] Building CXX object core/CMakeFiles/rad_core.dir/text/unicode_norm.cpp.obj
+[137/272] Building CXX object core/CMakeFiles/rad_core.dir/text/tokenizer.cpp.obj
+[138/272] Building CXX object core/CMakeFiles/rad_core.dir/text/tokenizer_json.cpp.obj
+[139/272] Building CXX object core/CMakeFiles/rad_core.dir/text/chatparse.cpp.obj
+[140/272] Building CXX object core/CMakeFiles/rad_core.dir/text/tokenizer_regex.cpp.obj
+[141/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/hsdecide.cpp.obj
+[142/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/nemotron35.cpp.obj
+[143/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/laya.cpp.obj
+[144/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/clef.cpp.obj
+[145/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/readout_adjudex.cpp.obj
+[146/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/readout.cpp.obj
+[147/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/mica.cpp.obj
+[148/272] Building CXX object core/CMakeFiles/rad_core.dir/text/chatfmt.cpp.obj
+[149/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/readout_glide.cpp.obj
+[150/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/readout_meteor.cpp.obj
+[151/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/readout_pplx.cpp.obj
+[152/272] Building CXX object core/CMakeFiles/rad_core.dir/server/json_partial.cpp.obj
+[153/272] Building CXX object core/CMakeFiles/rad_core.dir/server/adapters/systemone.cpp.obj
+[154/272] Building CXX object core/CMakeFiles/rad_core.dir/server/documents.cpp.obj
+[155/272] Building CXX object core/CMakeFiles/rad_core.dir/server/filter.cpp.obj
+[156/272] Building CXX object core/CMakeFiles/rad_core.dir/server/admin.cpp.obj
+[157/272] Building CXX object core/CMakeFiles/rad_core.dir/server/history.cpp.obj
+[158/272] Building CXX object core/CMakeFiles/rad_core.dir/server/loras.cpp.obj
+[159/272] Building CXX object core/CMakeFiles/rad_core.dir/server/dashboard.cpp.obj
+[160/272] Building CXX object core/CMakeFiles/rad_core.dir/server/liveview.cpp.obj
+[161/272] Building CXX object core/CMakeFiles/rad_core.dir/server/audio_gen.cpp.obj
+[162/272] Building CXX object core/CMakeFiles/rad_core.dir/server/http.cpp.obj
+[163/272] Building CXX object core/CMakeFiles/rad_core.dir/server/metrics.cpp.obj
+[164/272] Building CXX object core/CMakeFiles/rad_core.dir/server/sink.cpp.obj
+[165/272] Building CXX object core/CMakeFiles/rad_core.dir/server/front.cpp.obj
+[166/272] Building CXX object core/CMakeFiles/rad_core.dir/server/images.cpp.obj
+[167/272] Building CXX object core/CMakeFiles/rad_core.dir/server/text_split.cpp.obj
+[168/272] Building CXX object core/CMakeFiles/rad_core.dir/server/oai_anthropic.cpp.obj
+[169/272] Building CXX object core/CMakeFiles/rad_core.dir/server/oai_responses.cpp.obj
+[170/272] Building CXX object core/CMakeFiles/rad_core.dir/server/shapes.cpp.obj
+[171/272] Building CXX object core/CMakeFiles/rad_core.dir/format/imatrix.cpp.obj
+[172/272] Building CXX object core/CMakeFiles/rad_core.dir/format/encoding.cpp.obj
+[173/272] Building CXX object core/CMakeFiles/rad_core.dir/format/machine_key.cpp.obj
+[174/272] Building CXX object core/CMakeFiles/rad_core.dir/server/realtime.cpp.obj
+[175/272] Building CXX object core/CMakeFiles/rad_core.dir/server/speech_stream.cpp.obj
+[176/272] Building CXX object core/CMakeFiles/rad_core.dir/server/speech.cpp.obj
+[177/272] Building CXX object core/CMakeFiles/rad_core.dir/format/onnx_file.cpp.obj
+[178/272] Building CXX object core/CMakeFiles/rad_core.dir/format/quantise.cpp.obj
+[179/272] Building CXX object core/CMakeFiles/rad_core.dir/format/table_share.cpp.obj
+[180/272] Building CXX object core/CMakeFiles/rad_core.dir/format/share.cpp.obj
+[181/272] Building CXX object core/CMakeFiles/rad_core.dir/format/table_copy.cpp.obj
+[182/272] Building CXX object core/CMakeFiles/rad_core.dir/format/recipe.cpp.obj
+[183/272] Building CXX object core/CMakeFiles/rad_core.dir/format/safetensors.cpp.obj
+[184/272] Building CXX object core/CMakeFiles/rad_core.dir/server/oai.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/server/oai.cpp:2707:16: warning: unused variable 'history_media_ok' [-Wunused-variable]
+ 2707 |     const bool history_media_ok = media.empty() ||
+      |                ^~~~~~~~~~~~~~~~
+1 warning generated.
+[185/272] Building CXX object core/CMakeFiles/rad_core.dir/format/radfile.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/format/radfile.cpp:602:62: warning: comparison of integers of different signs: 'size_t' (aka 'unsigned long long') and 'const int64_t' (aka 'const long long') [-Wsign-compare]
+  602 |             bool same_run = e_id > 0 && j + (size_t)g.n_slot <= n;
+      |                                         ~~~~~~~~~~~~~~~~~~~~ ^  ~
+<LAB>/experiments/mix-cleanup/radiance/core/format/radfile.cpp:899:68: warning: shift count >= width of type [-Wshift-count-overflow]
+  899 |                         inode == (unsigned long long)ino && maj == major(dev) && mnr == minor(dev))
+      |                                                                    ^~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/win/compat/include\sys/sysmacros.h:3:35: note: expanded from macro 'major'
+    3 | #define major(d) ((unsigned)(((d) >> 32) & 0xffffffffu))
+      |                                   ^  ~~
+<LAB>/experiments/mix-cleanup/radiance/core/format/radfile.cpp:1486:23: warning: unused variable 'punched' [-Wunused-variable]
+ 1486 |     int64_t done = 0, punched = 0;
+      |                       ^~~~~~~
+3 warnings generated.
+[186/272] Building CXX object core/CMakeFiles/rad_core.dir/mm/item.cpp.obj
+[187/272] Building CXX object core/CMakeFiles/rad_core.dir/mm/imaging.cpp.obj
+[188/272] Building CXX object core/CMakeFiles/rad_core.dir/format/torch_zip.cpp.obj
+[189/272] Building CXX object core/CMakeFiles/rad_core.dir/server/videos.cpp.obj
+[190/272] Building CXX object core/CMakeFiles/rad_core.dir/mm/resample.cpp.obj
+[191/272] Building CXX object core/CMakeFiles/rad_core.dir/mm/mp4.cpp.obj
+[192/272] Building CXX object core/CMakeFiles/rad_core.dir/format/tunecache.cpp.obj
+[193/272] Building CXX object core/CMakeFiles/rad_core.dir/server/server.cpp.obj
+[194/272] Building CXX object core/CMakeFiles/rad_core.dir/diag/checks.cpp.obj
+[195/272] Building CXX object core/CMakeFiles/rad_core.dir/mm/media.cpp.obj
+[196/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/restoration_tiles.cpp.obj
+[197/272] Building CXX object core/CMakeFiles/rad_core.dir/diag/report.cpp.obj
+[198/272] Building CXX object core/CMakeFiles/rad_core.dir/mm/processor.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/mm/processor.cpp:1590:44: warning: unused variable 'M' [-Wunused-variable]
+ 1590 |     const int P = c.patch, T = c.temporal, M = c.merge;
+      |                                            ^
+1 warning generated.
+[199/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/filter_driver.cpp.obj
+[200/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/gen.cpp.obj
+[201/272] Building CXX object core/CMakeFiles/rad_core.dir/diag/sysinfo.cpp.obj
+[202/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/audio_driver.cpp.obj
+[203/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/driver.cpp.obj
+[204/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/restoration_driver.cpp.obj
+[205/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/shape_driver.cpp.obj
+[206/272] Building CXX object core/CMakeFiles/rad_core.dir/lora/slots.cpp.obj
+[207/272] Building CXX object core/CMakeFiles/rad_core.dir/kvstream/bind.cpp.obj
+[208/272] Building CXX object core/CMakeFiles/rad_core.dir/lora/declare.cpp.obj
+[209/272] Building CXX object core/CMakeFiles/rad_core.dir/kvstream/bringup.cpp.obj
+[210/272] Building CXX object core/CMakeFiles/rad_core.dir/diag/diagnose.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/diag/diagnose.cpp:229:25: warning: variable 'drafted' set but not used [-Wunused-but-set-variable]
+  229 |     int64_t tokens = 0, drafted = 0, accepted = 0, cached = 0;
+      |                         ^
+<LAB>/experiments/mix-cleanup/radiance/core/diag/diagnose.cpp:229:38: warning: variable 'accepted' set but not used [-Wunused-but-set-variable]
+  229 |     int64_t tokens = 0, drafted = 0, accepted = 0, cached = 0;
+      |                                      ^
+2 warnings generated.
+[211/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/shape.cpp.obj
+[212/272] Building CXX object core/CMakeFiles/rad_core.dir/format/checkpoint.cpp.obj
+[213/272] Building CXX object core/CMakeFiles/rad_core.dir/kvstream/carve.cpp.obj
+[214/272] Building CXX object core/CMakeFiles/rad_core.dir/gen/video_driver.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/gen/video_driver.cpp:1001:52: warning: arithmetic between different enumeration types ('(unnamed enum at <LAB>\experiments\mix-cleanup\radiance\abi\rad_runtime.h:806:1)' and 'rad_unipc::Coefficient') is deprecated [-Wdeprecated-anon-enum-enum-conversion]
+ 1001 |         static_assert(RAD_VIDEO_UNIPC_COEFF_OFFSET + rad_unipc::COUNT <= 16);
+      |                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ^ ~~~~~~~~~~~~~~~~
+1 warning generated.
+[215/272] Building CXX object core/CMakeFiles/rad_core.dir/kvstream/mirror.cpp.obj
+[216/272] Building CXX object core/CMakeFiles/rad_core.dir/lora/library.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/lora/library.cpp:82:18: warning: format specifies type 'char *' but the argument has type 'const value_type *' (aka 'const wchar_t *') [-Wformat]
+   81 |         RAD_WARN("lora: %s resolves outside its adapter directory; listed without its metadata",
+      |                         ~~
+      |                         %ls
+   82 |                  p.c_str());
+      |                  ^~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:123:39: note: expanded from macro 'RAD_WARN'
+  123 | #define RAD_WARN(...)  RAD_LOG(Warn,  __VA_ARGS__)
+      |                                       ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:120:67: note: expanded from macro 'RAD_LOG'
+  120 |              ::rad::log_emit(::rad::Log::lvl, __FILE__, __LINE__, __VA_ARGS__); } while (0)
+      |                                                                   ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/lora/library.cpp:94:77: warning: format specifies type 'char *' but the argument has type 'const value_type *' (aka 'const wchar_t *') [-Wformat]
+   94 |         RAD_WARN("lora: %s is over %zu bytes; listed without its metadata", p.c_str(), max_bytes);
+      |                         ~~                                                  ^~~~~~~~~
+      |                         %ls
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:123:39: note: expanded from macro 'RAD_WARN'
+  123 | #define RAD_WARN(...)  RAD_LOG(Warn,  __VA_ARGS__)
+      |                                       ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:120:67: note: expanded from macro 'RAD_LOG'
+  120 |              ::rad::log_emit(::rad::Log::lvl, __FILE__, __LINE__, __VA_ARGS__); } while (0)
+      |                                                                   ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/lora/library.cpp:110:81: warning: format specifies type 'char *' but the argument has type 'const value_type *' (aka 'const wchar_t *') [-Wformat]
+  110 |             RAD_WARN("lora: %s is over %zu bytes; listed without its metadata", p.c_str(),
+      |                             ~~                                                  ^~~~~~~~~
+      |                             %ls
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:123:39: note: expanded from macro 'RAD_WARN'
+  123 | #define RAD_WARN(...)  RAD_LOG(Warn,  __VA_ARGS__)
+      |                                       ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:120:67: note: expanded from macro 'RAD_LOG'
+  120 |              ::rad::log_emit(::rad::Log::lvl, __FILE__, __LINE__, __VA_ARGS__); } while (0)
+      |                                                                   ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/lora/library.cpp:119:80: warning: format specifies type 'char *' but the argument has type 'const value_type *' (aka 'const wchar_t *') [-Wformat]
+  119 |         RAD_WARN("lora: %s is not a JSON object; listed without its metadata", p.c_str());
+      |                         ~~                                                     ^~~~~~~~~
+      |                         %ls
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:123:39: note: expanded from macro 'RAD_WARN'
+  123 | #define RAD_WARN(...)  RAD_LOG(Warn,  __VA_ARGS__)
+      |                                       ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:120:67: note: expanded from macro 'RAD_LOG'
+  120 |              ::rad::log_emit(::rad::Log::lvl, __FILE__, __LINE__, __VA_ARGS__); } while (0)
+      |                                                                   ^~~~~~~~~~~
+4 warnings generated.
+[217/272] Building CXX object core/CMakeFiles/rad_core.dir/kvstream/plan.cpp.obj
+[218/272] Building CXX object core/CMakeFiles/rad_core.dir/kvstream/stage.cpp.obj
+[219/272] Building CXX object core/CMakeFiles/rad_core.dir/fleet/policy.cpp.obj
+[220/272] Building CXX object core/CMakeFiles/rad_core.dir/lora/adapter.cpp.obj
+In file included from <LAB>/experiments/mix-cleanup/radiance/core/lora/adapter.cpp:2:
+<LAB>/experiments/mix-cleanup/radiance/core/lora\adapter.h:143:20: warning: private field 'prog_' is not used [-Wunused-private-field]
+  143 |     const Program* prog_;
+      |                    ^
+1 warning generated.
+[221/272] Building CXX object core/CMakeFiles/rad_core.dir/fleet/caps_cache.cpp.obj
+[222/272] Building CXX object core/CMakeFiles/rad_core.dir/fleet/plugin_options.cpp.obj
+[223/272] Building CXX object core/CMakeFiles/rad_core.dir/lora/lora.cpp.obj
+[224/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_hostmem.cpp.obj
+[225/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_diag.cpp.obj
+[226/272] Building CXX object core/CMakeFiles/rad_core.dir/config.cpp.obj
+[227/272] Building CXX object core/CMakeFiles/rad_core.dir/fleet/config.cpp.obj
+[228/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_gen.cpp.obj
+[229/272] Building CXX object core/CMakeFiles/rad_core.dir/cvec.cpp.obj
+[230/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_draft.cpp.obj
+[231/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_disagg.cpp.obj
+[232/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_kld.cpp.obj
+[233/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_diagnose.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/engine_diagnose.cpp:56:15: warning: '__p__environ' redeclared without 'dllimport' attribute: previous 'dllimport' ignored [-Winconsistent-dllimport]
+   56 | extern char** environ;
+      |               ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1344:21: note: expanded from macro 'environ'
+ 1344 |     #define environ _environ
+      |                     ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1171:25: note: expanded from macro '_environ'
+ 1171 |     #define _environ  (*__p__environ())  // Pointer to narrow environment table
+      |                         ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1158:29: note: previous declaration is here
+ 1158 | _DCRTIMP char***    __cdecl __p__environ (void);
+      |                             ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1158:1: note: previous attribute is here
+ 1158 | _DCRTIMP char***    __cdecl __p__environ (void);
+      | ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\corecrt.h:152:37: note: expanded from macro '_DCRTIMP'
+  152 |         #define _DCRTIMP __declspec(dllimport)
+      |                                     ^
+<LAB>/experiments/mix-cleanup/radiance/core/engine_diagnose.cpp:728:46: warning: format specifies type 'char *' but the argument has type 'const value_type *' (aka 'const wchar_t *') [-Wformat]
+  728 |         RAD_ERR("diagnose: cannot write %s", (dir / "diagnose.json").c_str());
+      |                                         ~~   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                                         %ls
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:122:39: note: expanded from macro 'RAD_ERR'
+  122 | #define RAD_ERR(...)   RAD_LOG(Error, __VA_ARGS__)
+      |                                       ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:120:67: note: expanded from macro 'RAD_LOG'
+  120 |              ::rad::log_emit(::rad::Log::lvl, __FILE__, __LINE__, __VA_ARGS__); } while (0)
+      |                                                                   ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/engine_diagnose.cpp:733:46: warning: format specifies type 'char *' but the argument has type 'const value_type *' (aka 'const wchar_t *') [-Wformat]
+  733 |         RAD_ERR("diagnose: cannot write %s", (dir / "diagnose.md").c_str());
+      |                                         ~~   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                                         %ls
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:122:39: note: expanded from macro 'RAD_ERR'
+  122 | #define RAD_ERR(...)   RAD_LOG(Error, __VA_ARGS__)
+      |                                       ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:120:67: note: expanded from macro 'RAD_LOG'
+  120 |              ::rad::log_emit(::rad::Log::lvl, __FILE__, __LINE__, __VA_ARGS__); } while (0)
+      |                                                                   ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core/engine_diagnose.cpp:736:40: warning: format specifies type 'char *' but the argument has type 'const value_type *' (aka 'const wchar_t *') [-Wformat]
+  736 |     RAD_INFO("diagnose: report in %s", (dir / "diagnose.md").c_str());
+      |                                   ~~   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                                   %ls
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:124:39: note: expanded from macro 'RAD_INFO'
+  124 | #define RAD_INFO(...)  RAD_LOG(Info,  __VA_ARGS__)
+      |                                       ^~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/radiance/core\rad_internal.h:120:67: note: expanded from macro 'RAD_LOG'
+  120 |              ::rad::log_emit(::rad::Log::lvl, __FILE__, __LINE__, __VA_ARGS__); } while (0)
+      |                                                                   ^~~~~~~~~~~
+4 warnings generated.
+[234/272] Building CXX object core/CMakeFiles/rad_core.dir/gen_config.cpp.obj
+[235/272] Building CXX object core/CMakeFiles/rad_core.dir/__/libquant/lq_ggml_planes.cpp.obj
+[236/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_kv.cpp.obj
+[237/272] Building CXX object core/CMakeFiles/rad_core.dir/__/libquant/lq_ggml_dequant.cpp.obj
+[238/272] Building CXX object core/CMakeFiles/rad_core.dir/__/libquant/lq_ggml_tables.cpp.obj
+[239/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_probe.cpp.obj
+[240/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_mm.cpp.obj
+[241/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_bringup.cpp.obj
+[242/272] Building CXX object core/CMakeFiles/rad_core.dir/fleet/fleet.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/fleet/fleet.cpp:3843:51: warning: lambda capture 'ok' is not used [-Wunused-lambda-capture]
+ 3843 |     front_.route("GET", "/history", [this, guard, ok](const server::HttpRequest& q) {
+      |                                                 ~~^~
+1 warning generated.
+[243/272] Linking CXX static library kvmem-core\kvmem.lib
+[244/272] Building CXX object core/CMakeFiles/rad_core.dir/hf_model.cpp.obj
+[245/272] Building CXX object core/CMakeFiles/rad_core.dir/engine.cpp.obj
+<LAB>/experiments/mix-cleanup/radiance/core/engine.cpp:246:23: warning: variable 'stream' set but not used [-Wunused-but-set-variable]
+  246 |         if (RadStream stream = rank->ctx.stream()) check(rank->ctx.quiesce(), "compute streams");
+      |                       ^
+1 warning generated.
+[246/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_load.cpp.obj
+[247/272] Building CXX object core/CMakeFiles/rad_core.dir/kld.cpp.obj
+[248/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_lora.cpp.obj
+[249/272] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_pages.dir/adapter/execution_pages.cpp.obj
+[250/272] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_pages.dir/adapter/native_pages.cpp.obj
+[251/272] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_transfer.dir/adapter/page_transfer.cpp.obj
+[252/272] Linking CXX static library kvmem-radiance\kvmem_radiance_pages.lib
+[253/272] Linking CXX static library kvmem-radiance\kvmem_radiance_transfer.lib
+[254/272] Building HIP object core/CMakeFiles/rad_core.dir/runtime/wtab.hip.obj
+[255/272] Building HIP object core/CMakeFiles/rad_core.dir/device/aql_blit.hip.obj
+[256/272] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_attention.dir/adapter/attention_capture.cpp.obj
+[257/272] Building CXX object core/CMakeFiles/rad_core.dir/engine_server.cpp.obj
+[258/272] Building HIP object core/CMakeFiles/rad_core.dir/runtime/xprefetch.hip.obj
+[259/272] Building HIP object core/CMakeFiles/rad_core.dir/sched/advance.hip.obj
+[260/272] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_memory.dir/adapter/statistics_capture.cpp.obj
+[261/272] Building HIP object kvmem-radiance/CMakeFiles/kvmem_radiance_attention.dir/adapter/attention_kernel.hip.obj
+[262/272] Building HIP object core/CMakeFiles/rad_core.dir/runtime/cputail.hip.obj
+[263/272] Linking HIP static library core\rad_core.lib
+[264/272] Building HIP object kvmem-radiance/CMakeFiles/kvmem_radiance_query.dir/H_/RDNA3LAB-KVMEM/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu.obj
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:28:24: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   28 |     ~DeviceBinding() { cudaSetDevice(previous); }
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:10:23: note: expanded from macro 'cudaSetDevice'
+   10 | #define cudaSetDevice hipSetDevice
+      |                       ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:33:33: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   33 |     ~StreamDrain() { if (armed) cudaStreamSynchronize(stream); }
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:19:31: note: expanded from macro 'cudaStreamSynchronize'
+   19 | #define cudaStreamSynchronize hipStreamSynchronize
+      |                               ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:43:19: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   43 |         if (data) cudaFree(data);
+      |                   ^~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:12:18: note: expanded from macro 'cudaFree'
+   12 | #define cudaFree hipFree
+      |                  ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:46:40: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   46 |     ~Buffer() { if (data && !borrowed) cudaFree(data); }
+      |                                        ^~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:12:18: note: expanded from macro 'cudaFree'
+   12 | #define cudaFree hipFree
+      |                  ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:207:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  207 |         cudaStreamSynchronize(stream);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:19:31: note: expanded from macro 'cudaStreamSynchronize'
+   19 | #define cudaStreamSynchronize hipStreamSynchronize
+      |                               ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:210:51: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  210 |             if(buffer->data && !buffer->borrowed) cudaFree(buffer->data);
+      |                                                   ^~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:12:18: note: expanded from macro 'cudaFree'
+   12 | #define cudaFree hipFree
+      |                  ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:216:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  216 |         cudaStreamDestroy(stream);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:20:27: note: expanded from macro 'cudaStreamDestroy'
+   20 | #define cudaStreamDestroy hipStreamDestroy
+      |                           ^
+7 warnings generated when compiling for gfx1101.
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:28:24: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   28 |     ~DeviceBinding() { cudaSetDevice(previous); }
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:10:23: note: expanded from macro 'cudaSetDevice'
+   10 | #define cudaSetDevice hipSetDevice
+      |                       ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:33:33: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   33 |     ~StreamDrain() { if (armed) cudaStreamSynchronize(stream); }
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:19:31: note: expanded from macro 'cudaStreamSynchronize'
+   19 | #define cudaStreamSynchronize hipStreamSynchronize
+      |                               ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:43:19: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   43 |         if (data) cudaFree(data);
+      |                   ^~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:12:18: note: expanded from macro 'cudaFree'
+   12 | #define cudaFree hipFree
+      |                  ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:46:40: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   46 |     ~Buffer() { if (data && !borrowed) cudaFree(data); }
+      |                                        ^~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:12:18: note: expanded from macro 'cudaFree'
+   12 | #define cudaFree hipFree
+      |                  ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:207:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  207 |         cudaStreamSynchronize(stream);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:19:31: note: expanded from macro 'cudaStreamSynchronize'
+   19 | #define cudaStreamSynchronize hipStreamSynchronize
+      |                               ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:210:51: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  210 |             if(buffer->data && !buffer->borrowed) cudaFree(buffer->data);
+      |                                                   ^~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:12:18: note: expanded from macro 'cudaFree'
+   12 | #define cudaFree hipFree
+      |                  ^
+<LAB>/experiments/mix-cleanup/kvmem/kvmem/src/cuda/page_softmax.cu:216:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  216 |         cudaStreamDestroy(stream);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/hip_compat\cuda_runtime.h:20:27: note: expanded from macro 'cudaStreamDestroy'
+   20 | #define cudaStreamDestroy hipStreamDestroy
+      |                           ^
+7 warnings generated when compiling for host.
+[265/272] Linking HIP static library kvmem-radiance\kvmem_radiance_attention.lib
+[266/272] Linking HIP static library kvmem-radiance\kvmem_radiance_query.lib
+[267/272] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_memory.dir/adapter/native_memory.cpp.obj
+[268/272] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_memory.dir/adapter/statistics_observer.cpp.obj
+<LAB>/experiments/mix-cleanup/kvmem/backends/radiance/adapter/statistics_observer.cpp:1506:36: warning: comparison of integers of different signs: 'const int32_t' (aka 'const int') and 'uint32_t' (aka 'unsigned int') [-Wsign-compare]
+ 1506 |                 request.n_computed == frontier_, "terminal state is not the accepted frontier");
+      |                 ~~~~~~~~~~~~~~~~~~ ^  ~~~~~~~~~
+1 warning generated.
+[269/272] Linking HIP static library kvmem-radiance\kvmem_radiance_memory.lib
+[270/272] Building CXX object kvmem-radiance/CMakeFiles/radiance-kvmem-server.dir/tools/observer_main.cpp.obj
+[271/272] Linking HIP executable bin\radiance-kvmem-server.exe
+lld-link: warning: ignoring unknown argument '--build-id=sha1'

@@ -71,7 +71,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 - **DFlash acceptance** is content-dependent; adaptive depth was not tested.
 - Single GPU (RX 7800 XT 16 GB), single model, mostly single-sample runs. 90K TTFT is ~3 minutes; SSD-only behavior was not benchmarked.
 - Prefix reuse matches **strict continuations** only; identical prompts do not hit.
-- Cleanup candidate `45fbb4c` (deduplicated decode sampling) is **not** part of the tested mix; it is kept on `exp/mix-cleanup-candidate` and requires its own retest.
+- Cleanup candidate `45fbb4c` (deduplicated decode sampling) is **not** part of the tested mix; it is kept on `exp/mix-cleanup-candidate`. An isolated rerun (`results-cleanup/`, 2026-12-29) completed A/B, 4500, 90K, prefix, abort and 6500 without crashes/failed requests; it is single-sample, performance is not statistically comparable, and the candidate remains a candidate (see CLEANUP_VALIDATION.md).
 - No long-term maintenance is promised; not production-ready.
 
 ## Repository layout
@@ -81,6 +81,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 | [AUTHORS.md](AUTHORS.md) | Author attribution, AI-assisted disclosure, upstream credits |
 | [ORIGIN.md](ORIGIN.md), [ORIGIN.en.md](ORIGIN.en.md) | Why this experiment exists; video/32K → KVMem → 2.2/2.9 port story; AI pitfalls |
 | [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) | Questions, prompts, configs, results, failures, fixes, per-test provenance |
+| [CLEANUP_VALIDATION.md](CLEANUP_VALIDATION.md) | Isolated cleanup-candidate regression results and limits (separate from v0.1.0) |
 | [ROADMAP.md](ROADMAP.md) | 后续验证计划 / Follow-up Validation Plan; cleanup-candidate isolation, 6500 rerun, clean port, upstream RFC/PR, SSR/DFlash/performance rules |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Detailed **manual deployment tutorial** and honest difficulty assessment |
 | [MIX_FREEZE.md](MIX_FREEZE.md) | Frozen commit/tree/binary/model/config/snapshot hashes and per-test commit mapping |
