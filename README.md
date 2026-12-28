@@ -79,6 +79,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 | Path | Contents |
 |---|---|
 | [AUTHORS.md](AUTHORS.md) | Author attribution, AI-assisted disclosure, upstream credits |
+| [HEYBOX_REPORT.md](HEYBOX_REPORT.md) | Community write-up (小黑盒 style, Chinese) |
 | [ORIGIN.md](ORIGIN.md), [ORIGIN.en.md](ORIGIN.en.md) | Why this experiment exists; video/32K → KVMem → 2.2/2.9 port story; AI pitfalls |
 | [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) | Questions, prompts, configs, results, failures, fixes, per-test provenance |
 | [CLEANUP_VALIDATION.md](CLEANUP_VALIDATION.md) | Isolated cleanup-candidate regression results and limits (separate from v0.1.0) |
