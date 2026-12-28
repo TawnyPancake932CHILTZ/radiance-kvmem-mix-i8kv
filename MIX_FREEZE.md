@@ -82,6 +82,7 @@ Logs copied (sanitized) to `data/logs/`:
 | `data/ab-mix-tested-4500.json` | **tested mix** | high effort, 15,061 + 4500, rounds=0 |
 | `data/test-prefix-continuation-mix-tested.json` | **tested mix** | cached 15040, TTFT 1.18 s |
 | abort regression (log only, tested mix) | **tested mix** | `KVMEM_AHEAD_STALE`, subsequent request OK |
+| `data/test-mix-tested-pressure-high-6500.json` | **tested mix** | 6500 high, prefix hit 19008, rounds=4 spill=6; no crash; specific Hector loop not reproduced (single sample); tail still drifted/list-like |
 | `data/ab-baseline.json` | baseline worker (no KVMem) 64K | baseline 35.0 / 45.4 / 44.8 / 39.1 tok/s |
 | `data/ab-kvmem-budget24576.json` | earlier KVMem commit (before pipeline fixes) | cache-sessions=0; earlier speed table |
 | `data/ab-kvmem-pipeline-final.json` | earlier pipeline build (not b589ab1) | earlier A/B; do not mix with tested mix results |
@@ -98,7 +99,7 @@ Logs copied (sanitized) to `data/logs/`:
 4. Prefix continuation: cached_tokens=15040; TTFT 21.6 s → 1.18 s; decode 99.3 tok/s over 80 tokens.
 5. Streaming abort: `finish=abort`; `KVMEM_AHEAD_STALE`; following request OK; worker stayed ready.
 
-**Not validated on the tested mix:** 6500-token crossing-budget repetition behavior (only earlier builds), full-pressure pipeline, adaptive DFlash depth, SSD-only, other GPUs/models/platforms.
+**Tested-mix 6500 follow-up:** a single high-reasoning 6500 run crossing budget with prefix hit completed (`rounds=4 spill=6`); exact duplicate lines/chunks=0 and the specific earlier “Hector Ruiz” term did not appear, but the tail still showed factual drift and formulaic “Also…” list repetition. Repetition is not proven fixed; loop guard remains open. **Not validated on the tested mix:** full-pressure pipeline, adaptive DFlash depth, SSD-only, other GPUs/models/platforms.
 
 ## Reproduction checklist
 

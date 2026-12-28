@@ -59,7 +59,7 @@ Source snapshots (git archive tarballs) and SHA256 are in [snapshots/](snapshots
 
 ## Known limits / open issues
 
-- **Long-reasoning semantic repetition**: a 6500-token high-reasoning run crossing the budget on an earlier build (`70d708a`) ended with “Hector Ruiz / no / Hector Ruiz” rumination; DRY 0.8 did not fix it (it changed the topic) and was reverted. Tested mix `b589ab1` did not rerun that 6500-token case. A loop guard is still open.
+- **Long-reasoning semantic repetition**: a 6500-token high-reasoning run crossing the budget on an earlier build (`70d708a`) ended with “Hector Ruiz / no / Hector Ruiz” rumination; DRY 0.8 did not fix it and was reverted. A single tested-mix `b589ab1` rerun did not reproduce that specific term (0 occurrences) and had 0 duplicate lines/40-char chunks, but still showed factual drift and formulaic “Also…” list repetition. Repetition is **not proven fixed**; a semantic loop guard is still open.
 - **Full pressure-step pipeline is not implemented**: the captureless ahead fast path only covers decode steps with enough headroom; selection/pressure steps still synchronize capture/collect.
 - **Clean Radiance 2.9 port is not done**: the parked seed at `port/radiance-2.9-i8 @ b71a7dc` is not the tested mix and has no mix results.
 - **DFlash acceptance** is content-dependent; adaptive depth was not tested.

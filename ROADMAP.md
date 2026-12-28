@@ -72,6 +72,12 @@ ssd-cache-cleanup/
 - 如果确认存在：loop guard 应**默认可选**，保留原始输出，避免误删正常代码块或文学性重复；触发阈值、关闭开关、日志字段要可审计。
 - 如果 frozen mix 不再复现：在报告中更新为“早期 build 观察到，tested mix 未复现（单样本）”，不夸大修复效果。
 
+## 2.1 已做的 tested mix 补跑（2026-12-29）
+
+- 在 `b589ab1` + `1902525` 上重跑 joint high/high 19K → 6500：prefix hit `19008`、TTFT 1.0 s、decode 39.0 tok/s、`finish=length`、`rounds=4 spill=6`。
+- 特定 “Hector Ruiz” 词未出现（0 次），duplicate lines/40-char chunks=0；但尾部仍有事实漂移与 “Also...” 列表式重复。
+- 结论：单样本下未复现之前那种具体循环，**不能写成已修复**；loop guard 仍待做，6500 作为单次复跑报告。
+
 ## 3. clean Radiance 2.9 port（第二阶段）
 
 - 目标：回答混合版本里哪些改动真正必要、能否摆脱 2.2 历史依赖、速度/正确性是否保持、哪些部分适合上游。

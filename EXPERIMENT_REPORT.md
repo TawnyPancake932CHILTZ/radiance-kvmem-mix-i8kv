@@ -133,7 +133,9 @@ A 6500-token high-reasoning run that crossed budget with a prefix hit (`data/tes
 
 - Duplicate-line and 40-character chunk counts were 0 (it spans lines and paraphrases), so exact-match counters missed it.
 - DRY 0.8 (`--dry-multiplier 0.8 --dry-base 1.75 --dry-allowed-length 2 --dry-penalty-last-n -1`) did not remove it; the tail moved to a “Phenom announced / Phenom launched” loop. DRY was reverted.
-- This is model-level long-reasoning degeneration, not a crash; a real semantic loop guard/abort or reasoning-budget cap is an open patch. The tested mix `b589ab1` was not re-run on the 6500-token case; do not claim it fixed.
+- This is model-level long-reasoning degeneration, not a crash; a real semantic loop guard/abort or reasoning-budget cap is an open patch.
+
+**Tested-mix follow-up (`data/test-mix-tested-pressure-high-6500.json`, 2026-12-29):** repeated the joint high/high 19K → 6500 run on `b589ab1` + `1902525`. Prefix hit `19008`, TTFT 1.0 s, decode 39.0 tok/s, `finish=length`, `rounds=4 spill=6`. The specific “Hector Ruiz” term did not appear (0 occurrences) and duplicate lines/40-char chunks were 0; however the tail still showed factual drift and formulaic “Also…” list repetition. This is one sample: the earlier loop was not reproduced in this form, but repetition is **not** proven fixed; loop guard remains open and the 6500 result should be reported as a single rerun.
 
 ## 9. What failed / what was learned
 
