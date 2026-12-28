@@ -1,0 +1,245 @@
+From cad1992249401b950312074b553a7bd39329a634 Mon Sep 17 00:00:00 2001
+From: RDNA3LAB KVMem Port <kvmem-port@local>
+Date: Mon, 28 Dec 2026 17:28:45 +0800
+Subject: [PATCH 1/7] Backend: i8 KV attention feedback and Qwen4 auxiliary
+ group handling
+
+Port experiment for Radiance 2.9: accept RAD_I8 paged rows in attention feedback (K int8 codes with f16 K scale), skip Qwen4 kv_qsa_bkey (head_dim 16) in the single-head-dim statistics/native-page model, and add diagnostics. Also moves the request monitor to text-only 2.9 metadata.
+---
+ backends/radiance/CMakeLists.txt              | 12 ++++++----
+ .../radiance/adapter/attention_capture.cpp    | 18 ++++++++++++--
+ .../radiance/adapter/attention_kernel.hip     | 11 +++++++--
+ .../radiance/adapter/batched_observer.hpp     | 24 +++++++++++++++----
+ backends/radiance/adapter/native_pages.cpp    | 12 ++++++++++
+ backends/radiance/adapter/request_monitor.hpp |  2 ++
+ .../radiance/adapter/statistics_observer.cpp  | 13 ++++++++++
+ 7 files changed, 79 insertions(+), 13 deletions(-)
+
+diff --git a/backends/radiance/CMakeLists.txt b/backends/radiance/CMakeLists.txt
+index 631fd33..7b0aa07 100644
+--- a/backends/radiance/CMakeLists.txt
++++ b/backends/radiance/CMakeLists.txt
+@@ -139,8 +139,10 @@ if(TARGET rad_core)
+     if(NOT WIN32)
+         set_target_properties(radiance_gdn_materialize_gpu_test PROPERTIES LINK_LIBRARY_OVERRIDE_rad_core WHOLE_ARCHIVE)
+     endif()
+-    add_test(NAME radiance_gdn_materialize_gpu_test COMMAND radiance_gdn_materialize_gpu_test $<TARGET_FILE:libr4d>)
+-    set_tests_properties(radiance_gdn_materialize_gpu_test PROPERTIES LABELS gpu TIMEOUT 60)
++    if(TARGET libr4d)
++        add_test(NAME radiance_gdn_materialize_gpu_test COMMAND radiance_gdn_materialize_gpu_test $<TARGET_FILE:libr4d>)
++        set_tests_properties(radiance_gdn_materialize_gpu_test PROPERTIES LABELS gpu TIMEOUT 60)
++    endif()
+     add_executable(radiance_packed_kv_gpu_test tests/packed_kv_gpu_test.cpp)
+     target_include_directories(radiance_packed_kv_gpu_test PRIVATE ${RADIANCE_SOURCE_DIR}/core)
+     target_link_libraries(radiance_packed_kv_gpu_test PRIVATE kvmem_radiance_memory)
+@@ -148,8 +150,10 @@ if(TARGET rad_core)
+     if(NOT WIN32)
+         set_target_properties(radiance_packed_kv_gpu_test PROPERTIES LINK_LIBRARY_OVERRIDE_rad_core WHOLE_ARCHIVE)
+     endif()
+-    add_test(NAME radiance_packed_kv_gpu_test COMMAND radiance_packed_kv_gpu_test $<TARGET_FILE:libr4d>)
+-    set_tests_properties(radiance_packed_kv_gpu_test PROPERTIES LABELS gpu TIMEOUT 120)
++    if(TARGET libr4d)
++        add_test(NAME radiance_packed_kv_gpu_test COMMAND radiance_packed_kv_gpu_test $<TARGET_FILE:libr4d>)
++        set_tests_properties(radiance_packed_kv_gpu_test PROPERTIES LABELS gpu TIMEOUT 120)
++    endif()
+     add_executable(radiance_attention_feedback_gpu_test tests/attention_feedback_gpu_test.cpp)
+     target_link_libraries(radiance_attention_feedback_gpu_test PRIVATE kvmem_radiance_memory)
+     set_target_properties(radiance_attention_feedback_gpu_test PROPERTIES ENABLE_EXPORTS ON)
+diff --git a/backends/radiance/adapter/attention_capture.cpp b/backends/radiance/adapter/attention_capture.cpp
+index 34df00c..eddb6d3 100644
+--- a/backends/radiance/adapter/attention_capture.cpp
++++ b/backends/radiance/adapter/attention_capture.cpp
+@@ -2,6 +2,7 @@
+ #include "rad_device.h"
+ #include <algorithm>
+ #include <cmath>
++#include <cstdio>
+ #include <cstring>
+ #include <stdexcept>
+ namespace kvmem::radiance {
+@@ -80,13 +81,26 @@ int AttentionCapture::observe(int layer, rad_kvgroup group, int64_t hd, const Ra
+     if (it==s.layers.end() || s.rows.empty()) return RAD_OK;
+     const auto i = size_t(it-s.layers.begin());
+     if (!s.active || s.seen[i] || stream!=s.stream || batch.n_seq!=1 || batch.draft_pass ||
+-        it->group!=group || it->head_dim!=hd || s.rows.back()>=batch.n_tok || q.shape[0]!=batch.n_tok)
++        it->group!=group || it->head_dim!=hd || s.rows.back()>=batch.n_tok || q.shape[0]!=batch.n_tok) {
++        std::fprintf(stderr, "KVMEM_ATTN_REJECT active=%d seen=%d stream_same=%d n_seq=%lld draft=%d group=%d/%d hd=%lld/%lld lastrow=%u n_tok=%lld q0=%lld active_plan=%d\n",
++                     int(s.active), int(s.seen[i]), int(stream==s.stream), (long long)batch.n_seq,
++                     (int)batch.draft_pass, (int)it->group, (int)group, (long long)it->head_dim,
++                     (long long)hd, s.rows.empty() ? 0u : s.rows.back(), (long long)batch.n_tok,
++                     (long long)q.shape[0], int(s.active));
+         return RAD_E_STATE;
++    }
+     const RadKVGroupBatch* kv = nullptr;
+     for (int g=0;g<batch.n_kv_groups;++g) if (batch.kv[g].group==group) kv=&batch.kv[g];
+     if (!kv || !kv->block_table || kv->block_size!=cache.shape[2] ||
+-        uint64_t(s.pages.back().compact)+s.pages.back().count > uint64_t(kv->block_table_pitch)*kv->block_size)
++        uint64_t(s.pages.back().compact)+s.pages.back().count > uint64_t(kv->block_table_pitch)*kv->block_size) {
++        std::fprintf(stderr, "KVMEM_ATTN_SHAPE kv=%d table=%p kv_block=%lld cache_shape2=%lld compact=%u count=%u pitch=%lld n_kv_groups=%d layer=%d group=%d\n",
++                kv ? 1 : 0, kv ? (void*)kv->block_table : nullptr,
++                kv ? (long long)kv->block_size : -1LL, (long long)cache.shape[2],
++                s.pages.back().compact, s.pages.back().count,
++                kv ? (long long)kv->block_table_pitch : -1LL,
++                batch.n_kv_groups, layer, (int)group);
+         return RAD_E_SHAPE;
++    }
+     AttentionKernelArgs a{q,cache,kv->block_table,static_cast<const uint32_t*>(s.device_rows->p),
+         static_cast<const AttentionPage*>(s.device_pages->p),uint32_t(s.rows.size()),uint32_t(s.pages.size()),
+         it->query_heads,it->head_dim,s.first,static_cast<float*>(s.scratch->p),static_cast<float*>(s.device_masses[i]->p),it->packing};
+diff --git a/backends/radiance/adapter/attention_kernel.hip b/backends/radiance/adapter/attention_kernel.hip
+index a62fc83..2e62619 100644
+--- a/backends/radiance/adapter/attention_kernel.hip
++++ b/backends/radiance/adapter/attention_kernel.hip
+@@ -16,6 +16,11 @@ __device__ float read_float(const void* data, uint32_t dtype, uint64_t i) {
+     return v & 128 ? -x : x;
+ }
+ __device__ float read_key(const AttentionKernelArgs& a, uint64_t base, unsigned channel) {
++    if (a.cache.dtype == RAD_I8) {
++        const auto* row = static_cast<const uint8_t*>(a.cache.data) + base;
++        const auto* kscale = reinterpret_cast<const __half*>(row + a.head_dim * 2);
++        return float(reinterpret_cast<const int8_t*>(row)[channel]) * __half2float(*kscale);
++    }
+     if (a.packing != KvPacking::K6V4) return read_float(a.cache.data, a.cache.dtype, base + channel);
+     const auto* row = static_cast<const uint8_t*>(a.cache.data) + base;
+     const auto* scale = reinterpret_cast<const __half*>(row + a.head_dim * 5 / 4);
+@@ -95,12 +100,14 @@ __global__ void average_heads(AttentionKernelArgs a) {
+ }
+ int attention_page_masses(const AttentionKernelArgs& a, RadStream stream) {
+     if (a.packing != KvPacking::Plain && a.packing != KvPacking::Fp8V4 && a.packing != KvPacking::K6V4) return RAD_E_INVAL;
++    const bool i8 = a.cache.dtype == RAD_I8;
++    if (i8 && a.packing != KvPacking::Plain) return RAD_E_INVAL;
+     if (a.packing != KvPacking::Plain && (a.head_dim % 32 || a.cache.dtype != RAD_F8E4M3)) return RAD_E_INVAL;
+-    const auto row_elements = kv_row_elements(a.head_dim, a.packing);
++    const auto row_elements = i8 ? uint32_t(a.head_dim) * 2 + 4 : kv_row_elements(a.head_dim, a.packing);
+     const auto floating = [](uint32_t t) { return t == RAD_F32 || t == RAD_F16 || t == RAD_BF16; };
+     if (!stream || !a.samples || !a.page_count || !a.rows || !a.pages || !a.table || !a.logits || !a.masses ||
+         !a.query.data || !a.cache.data || !floating(a.query.dtype) ||
+-        (!floating(a.cache.dtype) && a.cache.dtype != RAD_F8E4M3) || a.cache.rank != 4 ||
++        (!floating(a.cache.dtype) && a.cache.dtype != RAD_F8E4M3 && !i8) || a.cache.rank != 4 ||
+         !a.head_dim || a.cache.shape[1] <= 0 || a.query_heads % a.cache.shape[1] ||
+         a.cache.shape[2] <= 0 || a.cache.shape[3] != row_elements || a.cache.stride[3] != 1 ||
+         a.cache.stride[2] != row_elements || a.query.stride[0] < int64_t(a.query_heads) * a.head_dim)
+diff --git a/backends/radiance/adapter/batched_observer.hpp b/backends/radiance/adapter/batched_observer.hpp
+index f801da2..c400ce6 100644
+--- a/backends/radiance/adapter/batched_observer.hpp
++++ b/backends/radiance/adapter/batched_observer.hpp
+@@ -132,7 +132,13 @@ class BatchedStatisticsObserver final : public rad::StepObserver {
+                 const auto callback=attention ? capture.attention : capture.keys;
+                 if (callback) {
+                     const int status=callback(capture.data,layer,group,dim,qs,ks,view.batch,stream);
+-                    if (status<0) return status;
++                    if (status<0) {
++                        RAD_ERR("KVMEM_OBS_REJECT attention=%d layer=%d group=%d dim=%lld status=%d n_tok=%lld n_seq=%lld draft=%d frames=%zu",
++                                attention ? 1 : 0, layer, (int)group, (long long)dim, status,
++                                (long long)view.batch.n_tok, (long long)view.batch.n_seq,
++                                view.batch.draft_pass, frames_.size());
++                        return status;
++                    }
+                 }
+                 end+=count;
+             }
+@@ -332,15 +338,23 @@ public:
+     }
+     int begin(const rad::StepPlan& plan) noexcept override {
+         try {
+-            const int mirrored=mirror_rank_metadata();if(mirrored<0)return mirrored;
++            const int mirrored=mirror_rank_metadata();
++            if(mirrored<0){RAD_ERR("KVMem batch begin: mirror_rank_metadata=%d",mirrored);return mirrored;}
+             frames_.clear();int64_t offset=0;
+             for (const auto& entry:plan.e) {
+-                if (entry.is_prefill && plan.e.size()!=1) return RAD_E_STATE;
++                if (entry.is_prefill && plan.e.size()!=1) {
++                    RAD_ERR("KVMem batch begin: mixed prefill plan entries=%zu",plan.e.size());
++                    return RAD_E_STATE;
++                }
+                 const auto i=slot_for(entry.seq,true);
+                 frames_.push_back({i,offset,single(plan,entry)});offset+=entry.n_tokens;
+-                const auto status=slots_[i].observer->begin(frames_.back().plan);if(status<0)return status;
++                const auto status=slots_[i].observer->begin(frames_.back().plan);
++                if(status<0){RAD_ERR("KVMem batch begin: slice begin failed status=%d seq=%llu",status,(unsigned long long)entry.seq);return status;}
++            }
++            if (offset!=plan.n_tok) {
++                RAD_ERR("KVMem batch begin: offset=%lld plan.n_tok=%lld entries=%zu",(long long)offset,(long long)plan.n_tok,plan.e.size());
++                return RAD_E_STATE;
+             }
+-            if (offset!=plan.n_tok) return RAD_E_STATE;
+             if (plan.e.size()>peak_batch_) {
+                 peak_batch_=plan.e.size();RAD_INFO("KVMEM_BATCH_ACTIVE sequences=%zu tokens=%lld",peak_batch_,(long long)offset);
+             }
+diff --git a/backends/radiance/adapter/native_pages.cpp b/backends/radiance/adapter/native_pages.cpp
+index 31ffd02..256a952 100644
+--- a/backends/radiance/adapter/native_pages.cpp
++++ b/backends/radiance/adapter/native_pages.cpp
+@@ -38,6 +38,15 @@ NativePages::NativePages(const std::vector<rad::KVGroupPlan>& plans,
+     layout_.alignment = 1; // byte-preserving staging, not a kernel tensor alignment promise
+     std::set<int32_t> ids;
+     std::set<uint32_t> layer_ids;
++    /* Qwen4 declares the auxiliary kv_qsa_bkey full group beside the main paged
++     * history. Its 10 layers repeat the main group's layer ids but its row is
++     * head_dim 16. StatisticsObserver leaves that group native; skip it here too. */
++    int64_t main_full_head_dim = 0;
++    for (const auto& p : plans) {
++        if (!p.paged() || p.zero || p.kind == RAD_KV_WINDOW) continue;
++        if (p.index < 0 || static_cast<size_t>(p.index) >= info.size()) continue;
++        main_full_head_dim = std::max(main_full_head_dim, info[p.index].decl.head_dim);
++    }
+     std::ostringstream format;
+     format << "radiance-native-v1/" << encoding.size() << ':' << encoding;
+     for (const auto& p : plans) {
+@@ -46,6 +55,9 @@ NativePages::NativePages(const std::vector<rad::KVGroupPlan>& plans,
+         if (p.index < 0 || static_cast<size_t>(p.index) >= info.size())
+             invalid("Radiance group is missing its declaration");
+         const auto& g = info[p.index];
++        if (p.kind == RAD_KV_FULL && main_full_head_dim > 0 &&
++            g.decl.head_dim != main_full_head_dim)
++            continue;
+         if (g.zero || g.decl.kind != p.kind || p.n_layers <= 0 ||
+             g.layers.size() != static_cast<size_t>(p.n_layers) ||
+             p.block_size <= 0 || p.block_size != g.block_size ||
+diff --git a/backends/radiance/adapter/request_monitor.hpp b/backends/radiance/adapter/request_monitor.hpp
+index df096d5..706935c 100644
+--- a/backends/radiance/adapter/request_monitor.hpp
++++ b/backends/radiance/adapter/request_monitor.hpp
+@@ -71,6 +71,7 @@ public:
+                     }
+                 } else if(admit>=0 && !terminal)data["prefill_elapsed_ms"]=double(age-admit)*1e-6;
+             }
++#if 0  /* 2.9 text-only port: the vision pipeline stats are not merged yet */
+             if(r.media) {
+                 int64_t dec=0,pre=0,queue=0,enc=0,hits=0,misses=0,tokens=0,encoding=0,queued=0,live=0;
+                 for(const auto& p:r.media->items) {
+@@ -84,6 +85,7 @@ public:
+                     {"encode_ms",enc/1e6},{"cache_hits",hits},{"cache_misses",misses},{"tokens",tokens},
+                     {"encoding_items",encoding},{"queued_items",queued},{"encode_elapsed_ms",live/1e6}};
+             }
++#endif
+             requests_.update(id,data);
+             if(terminal) {
+                 requests_.finish(id,r.state==rad::ReqState::Finished ? "completed" :
+diff --git a/backends/radiance/adapter/statistics_observer.cpp b/backends/radiance/adapter/statistics_observer.cpp
+index efd7cbe..afa1d04 100644
+--- a/backends/radiance/adapter/statistics_observer.cpp
++++ b/backends/radiance/adapter/statistics_observer.cpp
+@@ -122,6 +122,19 @@ int StatisticsObserver::configure(const rad::Config& cfg, rad::CtxDesc& desc) no
+             const auto hd = positive(p.meta.head_dim);
+             const auto packing = cfg.kv_cache_dtype == "fp8_v4" ? KvPacking::Fp8V4 :
+                                  cfg.kv_cache_dtype == "k6_v4" ? KvPacking::K6V4 : KvPacking::Plain;
++            RAD_INFO("KVMEM_LAYOUT group=%zu kind=%d window=%lld n_head_kv=%lld group_head_dim=%lld meta_head_dim=%lld layers=%zu group_dtype=%d kv=%s packing=%d",
++                     group, (int)g.decl.kind, (long long)g.decl.window, (long long)g.decl.n_head_kv,
++                     (long long)g.decl.head_dim, (long long)p.meta.head_dim, g.layers.size(),
++                     (int)g.decl.dtype, cfg.kv_cache_dtype.c_str(), (int)packing);
++            /* Qwen4 adds the auxiliary kv_qsa_bkey full group (head_dim 16). The
++             * current statistics/capture model has one head_dim for all FULL groups;
++             * leave this small group under the native scheduler until QSA-block
++             * paging is ported, and keep managing the main i8 history with KVMem. */
++            if (g.decl.head_dim != hd) {
++                RAD_WARN("KVMem: auxiliary FULL KV group %zu (head_dim=%lld, layers=%zu) stays native",
++                         group, (long long)g.decl.head_dim, g.layers.size());
++                continue;
++            }
+             require(2 * positive(g.decl.head_dim) == kv_row_elements(hd, packing) &&
+                     (packing == KvPacking::Plain || (hd == 256 && g.decl.dtype == RAD_F8E4M3)),
+                     "native KV row layout differs from configured packing");
+-- 
+2.55.0.windows.3
+

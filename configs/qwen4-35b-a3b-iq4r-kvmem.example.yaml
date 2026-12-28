@@ -1,0 +1,41 @@
+# Managed by console-kvmem/qwen4_console.py — the KVMem experimental worker.
+# Radiance 2.9.0 + KVMem 0.21 source-port prototype, i8 KV, 8K context.
+server:
+  host: 127.0.0.1
+  port: 18652
+  log: info
+  radiance-home: "H:/radiance-kvmem/experiments/build-radiance-2.9-kvmem/radiance_home"
+memory:
+  gpu-headroom-mib: 1024
+  host-headroom-mib: 4096
+models:
+  qwen4-35b-a3b-iq4r:
+    model: "H:/radiance-kvmem/models/qwen4-35b-a3b/qwen4-35b-a3b-iq4r-v4-df2-1215.rad"
+    tp: 1
+    max-model-len: 98304
+    max-num-seqs: 1
+    max-num-batched-tokens: 256
+    reasoning-effort: none
+    kv-cache-dtype: i8
+    state-cache-dtype: f32
+    placement: expert_tiered
+    host-pool-mib: 8192
+    ngram-placement: disk
+    embedding-placement: vram
+    vision-tower-placement: ram
+    num-speculative-tokens: 7
+    draft-window: fixed
+    preload: true
+kvmem:
+  host-mib: 2048
+  disk-enabled: true
+  disk-mib: 8192
+  disk-path: "H:/radiance-kvmem/kvmem-ssd-cache"
+  budget-tokens: 24576
+  block-tokens: 128
+  replay-tokens: 512
+  sink-tokens: 128
+  recent-tokens: 256
+  query-tokens: 256
+  query-replay-tokens: 512
+  cache-sessions: 1

@@ -1,0 +1,65 @@
+From 1902525aa013bfbdf9c3af95270cad8c5eb0f2c0 Mon Sep 17 00:00:00 2001
+From: RDNA3LAB KVMem Port <kvmem-port@local>
+Date: Mon, 28 Dec 2026 21:47:06 +0800
+Subject: [PATCH 5/5] Engine: allow observers to opt into issue-ahead decode
+
+StepObserver gains observer_pipeline/can_issue_ahead/mark_ahead hooks. The engine keeps pipelining_ enabled for an observer that opts in, asks can_issue_ahead() before launching the next forward, and marks the next begin as already issued. Default observers are unchanged (still no pipeline).
+---
+ core/engine.cpp              | 7 ++++++-
+ core/runtime/step_observer.h | 8 ++++++++
+ 2 files changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/core/engine.cpp b/core/engine.cpp
+index 2c90589..f79f7b9 100644
+--- a/core/engine.cpp
++++ b/core/engine.cpp
+@@ -1678,6 +1678,10 @@ int Engine::issue_ahead(const RadBatch** out) {
+     /* A flex release or a quiet window waits for a step boundary with nothing in flight. */
+     if (flex_pending_.load(std::memory_order_acquire) || quiet_pending_.load(std::memory_order_acquire))
+         return RAD_OK;
++    /* A host-observing controller that has armed capture for this step cannot
++     * have the next forward issued before its collect(). KVMem opts in only
++     * for a bounded no-selection decode fast path. */
++    if (observer_ && !observer_->can_issue_ahead()) return RAD_OK;
+     for (int i = 0; i < serial_rows_ && serial_done_ > 0; ++i)
+         /* --draft-depth adaptive: the row's own chain (Engine::depth_row_nodes); else the rounds
+          * every row ran. */
+@@ -1690,6 +1694,7 @@ int Engine::issue_ahead(const RadBatch** out) {
+     }
+     const RadBatch* nb = sched_.step_next();
+     if (!nb) return RAD_OK;
++    if (observer_) observer_->mark_ahead();
+     /* Its rows' tokens, positions and slots, advanced on the card behind this step's acceptance
+      * and drafts. */
+     RAD_TRY(advance_all(ADV_TRUNK, 0, false));
+@@ -1744,7 +1749,7 @@ int Engine::step_loop() {
+     std::vector<uint64_t> cancel;
+     /* Not in KL mode: its scored rows are copied out of the logits buffer after collection, and a
+      * pass issued ahead would overwrite them. */
+-    pipelining_ = !observer_ && !cfg_.kld() && !cfg_.calib() && !embedding_ &&
++    pipelining_ = (!observer_ || observer_->observer_pipeline()) && !cfg_.kld() && !cfg_.calib() && !embedding_ &&
+                   (serial_drafting() || block_drafting() || cfg_.n_spec <= 0);
+     early_ids_ = (!observer_ || observer_->early_collect()) && !cfg_.kld() && !embedding_;
+     /* A tree's acceptance moves K and V on the card behind the step issued ahead. The KL mode
+diff --git a/core/runtime/step_observer.h b/core/runtime/step_observer.h
+index ad8a208..822ecfd 100644
+--- a/core/runtime/step_observer.h
++++ b/core/runtime/step_observer.h
+@@ -26,6 +26,14 @@ public:
+     // An integration with per-request Query replay may isolate prefill steps
+     // while keeping ordinary decode batched. The scheduler alternates fairly.
+     virtual bool serial_prefill() const noexcept { return false; }
++    // An observer that can leave its per-step capture inactive while a
++    // bounded_residency controller does not need selection may opt into the
++    // engine's issue-ahead decode pipeline. The observer is asked before the
++    // next forward is launched; mark_ahead() tells the following begin() that
++    // its forward was already issued and must not arm host-side capture.
++    virtual bool observer_pipeline() const noexcept { return false; }
++    virtual bool can_issue_ahead() noexcept { return false; }
++    virtual void mark_ahead() noexcept {}
+     // Expected capacity refusals are per request. The engine drains this list
+     // outside the scheduler lock before commit, preserving other batch entries.
+     virtual uint64_t take_capacity_refusal() noexcept { return 0; }
+-- 
+2.55.0.windows.3
+

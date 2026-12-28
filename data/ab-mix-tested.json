@@ -1,0 +1,175 @@
+{
+  "base": "http://127.0.0.1:18652",
+  "label": "mix-tested",
+  "started": "2026-12-28 23:59:58",
+  "cases": [
+    {
+      "name": "short_prose",
+      "effort": "none",
+      "max_tokens": 220,
+      "ok": true,
+      "wall_s": 4.95,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 46,
+        "completion_tokens": 137,
+        "total_tokens": 183,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 46,
+        "prompt_ms": 554.5686,
+        "prompt_per_token_ms": 12.055839130434782,
+        "prompt_per_second": 82.94735763979426,
+        "predicted_n": 137,
+        "predicted_ms": 4347.3822,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 31.966045588235293,
+        "predicted_per_second": 31.283193826390512,
+        "ttft_ms": 556.9534,
+        "total_ms": 4904.335599999999,
+        "draft_n": 336,
+        "draft_n_accepted": 88
+      },
+      "content_len": 758,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "The sky appears blue because of a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it travels through billions of tiny gas molecules, primarily nitrogen and oxygen. Sunlight looks white but is actually a mixture of all colors, each with different wavelengths. Shorter wavelengths, like blue and violet, scatter much more efficiently when they collide with these molecules than longer wavelengths like red and yellow. This scattered blue light spreads in every directio",
+      "content_tail": "iently when they collide with these molecules than longer wavelengths like red and yellow. This scattered blue light spreads in every direction across the sky, reaching our eyes from all angles. Although violet actually scatters even more than blue, the sky appears blue rather than violet because human eyes are far more sensitive to blue light and because the sun emits less violet light than blue.",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    },
+    {
+      "name": "long_prose_15k",
+      "effort": "none",
+      "max_tokens": 220,
+      "ok": true,
+      "wall_s": 27.02,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 15047,
+        "completion_tokens": 167,
+        "total_tokens": 15214,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 15047,
+        "prompt_ms": 21860.5102,
+        "prompt_per_token_ms": 1.4528151923971557,
+        "prompt_per_second": 688.3187932182846,
+        "predicted_n": 167,
+        "predicted_ms": 5002.664,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 30.136530120481925,
+        "predicted_per_second": 33.182320459659095,
+        "ttft_ms": 21863.8498,
+        "total_ms": 26866.513799999997,
+        "draft_n": 441,
+        "draft_n_accepted": 103
+      },
+      "content_len": 869,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "The sky appears blue due to a phenomenon called Rayleigh scattering, named after the British physicist Lord Rayleigh. When sunlight reaches Earth's atmosphere, it is made up of different colors, each with its own wavelength. Shorter wavelengths, like blue and violet, are scattered more easily by the tiny molecules of gases in the atmosphere, such as nitrogen and oxygen. Although violet is scattered even more than blue, the human eye is more sensitive to blue light, and the sun emits less violet ",
+      "content_tail": " and the sun emits less violet light, so we perceive the sky as blue. During sunrise and sunset, sunlight travels through more of the atmosphere, scattering the blue light away and leaving longer wavelengths like red and orange to dominate the sky. This is why the sky changes color throughout the day depending on the position of the sun and the thickness of the atmosphere the light passes through.",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    },
+    {
+      "name": "long_reason_cpu_15k",
+      "effort": "high",
+      "max_tokens": 1600,
+      "ok": true,
+      "wall_s": 68.48,
+      "finish_reason": "length",
+      "usage": {
+        "prompt_tokens": 15061,
+        "completion_tokens": 1600,
+        "total_tokens": 16661,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1600
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 15061,
+        "prompt_ms": 21461.104,
+        "prompt_per_token_ms": 1.4249454883473873,
+        "prompt_per_second": 701.7812317576952,
+        "predicted_n": 1600,
+        "predicted_ms": 46985.8272,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 29.384507317073172,
+        "predicted_per_second": 34.031538770057026,
+        "ttft_ms": 21464.861999999997,
+        "total_ms": 68450.6892,
+        "draft_n": 4403,
+        "draft_n_accepted": 971
+      },
+      "content_len": 0,
+      "reasoning_len": 4069,
+      "repetition_score": 0.0,
+      "content_head": "",
+      "content_tail": "",
+      "reasoning_head": "The user pasted a huge amount of repeated text (\"The quick brown fox...\") and then asks a real question: summarize Intel vs AMD CPU history, by year, listing events, architectures released by both sides each year, and noting their impact.\n\nI should just answer the actual question. I can briefly note the repeated text is filler/ignore it. Let me produce a comprehensive year-by-year history.\n\nLet me build a careful timeline. I need to be accurate about dates and architectures. I should note uncert",
+      "reasoning_tail": "on? No, National Semiconductor acquired Cyrix and Centek in 1997. AMD K6-2 1998 with 3DNow! (SIMD instructions) — competitive with SSE. Intel Celeron (1998) based on Mendocino/P6 core. Intel Pentium II (1997) — Slot 1, MMX, dropped native 16-bit? Actually PII removed some 16-bit optimizations.\n- 1999: AMD Athlon (K7) — 200MHz Alpha EV6 bus, first x86 CPU above 500MHz? Athlon released Dec 1999 at 5"
+    },
+    {
+      "name": "clean_cpu_none",
+      "effort": "none",
+      "max_tokens": 1400,
+      "ok": true,
+      "wall_s": 23.78,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 56,
+        "completion_tokens": 787,
+        "total_tokens": 843,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 56,
+        "prompt_ms": 315.7965,
+        "prompt_per_token_ms": 5.639223214285714,
+        "prompt_per_second": 177.3293877544558,
+        "predicted_n": 787,
+        "predicted_ms": 23452.2787,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 29.837504707379132,
+        "predicted_per_second": 33.51486693700259,
+        "ttft_ms": 318.01009999999997,
+        "total_ms": 23770.2888,
+        "draft_n": 2331,
+        "draft_n_accepted": 453
+      },
+      "content_len": 1413,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "# Intel 与 AMD CPU 发展简史\n\n---\n\n## 1970s — 起点\n\n- **1971 Intel 4004**：首款商用微处理器（4位），开创PC时代。\n- **1979 AMD Am2900**：RISC架构先驱，影响后世所有精简指令集设计。\n\n## 1980s — x86格局形成\n\n- **1981 Intel 8088/8086**：奠定x86指令集基础，被IBM PC采用。\n- **1982 Intel 80286**：实模式→保护模式，x86生态扩张。\n- **AMD策略**：获Intel授权逆向开发兼容芯片（8086/80286克隆），后双方交叉授权。\n\n## 1990s — 竞争白热化\n\n- **1993 Intel Pentium**：超标量架构，多媒体性能飞跃。\n- **1993 AMD K5 → 1996 K6**：K6凭借MMX技术与优秀浮点性能首次构成实质威胁。\n- **1995 Intel Pentium Pro**：引入P6微架构思想（乱序执行、推测执行）。\n- **1999 Intel Pentium III**：集成SIMD指令（SS",
+      "content_tail": "再次转折**——小芯片（Chiplet）设计，IPC追平甚至超越Intel，多核性价比碾压。\n- **2019 AMD 7nm（Zen 2/Ryzen 3000）**：率先量产7nm，工艺反超Intel。\n- **2021 Intel 12代Alder Lake**：首次引入大小核混合架构（P-Core + E-Core），对标AMD多核优势。\n- **2022 Intel 13代Raptor Lake / AMD Zen 4**：持续迭代，服务器端AMD EPYC份额快速攀升。\n- **2024 AMD Zen 5 / Intel 箭湖（Arrow Lake）**：进入AI加速与能效竞争新阶段。\n\n---\n\n**核心脉络**：Intel长期领先→AMD靠K8实现64位跃迁→Intel Core时代重新主导→AMD Zen以Chiplet+先进制程逆袭→双方进入多核/AI/制程的全面竞争。",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    }
+  ]
+}

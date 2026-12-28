@@ -1,0 +1,35 @@
+From ed4da06a641982410783055d38ce5f8350b02267 Mon Sep 17 00:00:00 2001
+From: RDNA3LAB KVMem Port <kvmem-port@local>
+Date: Mon, 28 Dec 2026 22:12:15 +0800
+Subject: [PATCH 5/7] Adapter: reserve two verify-block margins before issuing
+ ahead
+
+The next begin() checks its own verify rows plus one max_rows_ lookahead; can_issue_ahead only reserved one max_rows_, so near the pressure boundary an ahead step could land in a non-pipeline begin and fail. Reserve current_n_tokens_ + 2*max_rows_ and fall back to capture earlier. Verified with a 19K+6500 stress run that crosses budget: rounds=4 spill=5, no error, no repeated lines/40-char chunks.
+---
+ backends/radiance/adapter/statistics_observer.cpp | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/backends/radiance/adapter/statistics_observer.cpp b/backends/radiance/adapter/statistics_observer.cpp
+index 59d1161..922283e 100644
+--- a/backends/radiance/adapter/statistics_observer.cpp
++++ b/backends/radiance/adapter/statistics_observer.cpp
+@@ -1011,11 +1011,12 @@ bool StatisticsObserver::can_issue_ahead() noexcept {
+     if (!pipeline_enabled_ || !pipeline_step_ || !policy_) return false;
+     if (pending_io() || replaying_) return false;
+     /* Worst case for the step being issued ahead: this verify step accepts all
+-     * its rows and the next verify block checks max_rows_. Both must remain
+-     * below the pressure threshold so the ahead step's begin() can stay in the
+-     * captureless path. */
++     * its rows, and the following begin() checks its own verify rows plus one
++     * more max_rows_ lookahead. Both must remain below the pressure threshold
++     * so the ahead step's begin() can stay in the captureless path; otherwise
++     * the session would have to capture a forward that was already issued. */
+     const int64_t worst = int64_t(selected_visible_) + int64_t(frontier_) +
+-                          int64_t(current_n_tokens_) + int64_t(max_rows_) - int64_t(selected_frontier_);
++                          int64_t(current_n_tokens_) + 2*int64_t(max_rows_) - int64_t(selected_frontier_);
+     if (rolling::needs_pressure(worst, options_.budget_tokens, options_.replay_tokens,
+                                 max_rows_, store_config_.block_tokens)) return false;
+     return true;
+-- 
+2.55.0.windows.3
+

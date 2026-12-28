@@ -1,0 +1,28 @@
+# Managed by console/qwen4_console.py — configurable through the 启动配置 page.
+# Standalone Radiance 2.9.0 Windows-port worker; KVMem instrumentation is NOT present.
+server:
+  host: 0.0.0.0
+  port: 18650
+  log: info
+  radiance-home: "H:/radiance-kvmem/build/radiance-2.9.0-win-gfx1101/radiance_home"
+memory:
+  gpu-headroom-mib: 1024
+  host-headroom-mib: 4096
+models:
+  qwen4-35b-a3b-iq4r:
+    model: "H:/radiance-kvmem/models/qwen4-35b-a3b/qwen4-35b-a3b-iq4r-v4-df2-1215.rad"
+    tp: 1
+    max-model-len: 65536
+    max-num-seqs: 1
+    max-num-batched-tokens: 512
+    reasoning-effort: high
+    kv-cache-dtype: i8
+    state-cache-dtype: f32
+    placement: expert_tiered
+    host-pool-mib: 8192
+    ngram-placement: disk
+    embedding-placement: vram
+    vision-tower-placement: ram
+    num-speculative-tokens: 7
+    draft-window: fixed
+    preload: true

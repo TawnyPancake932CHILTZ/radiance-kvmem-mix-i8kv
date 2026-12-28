@@ -1,0 +1,60 @@
+From f5e4e90328d5116454a28003cf29050b137ed192 Mon Sep 17 00:00:00 2001
+From: RDNA3LAB KVMem Port <kvmem-port@local>
+Date: Mon, 28 Dec 2026 18:23:13 +0800
+Subject: [PATCH 3/5] Restore RDNA3 accepted-state materializer for KVMem
+ DFlash2-7
+
+Port rad_gdn_materialize_v1 from the old RDNA3 KVMem producer into libr3d's r3dh_gdn_recurrent_update.hip, adapting the current kernel's sidx_width argument. KVMem now accepts dflash2 depth 7 on Qwen4; verified short, 150-token prose and 4557-token KVMem needle requests.
+---
+ libr3d/r3dh_gdn_recurrent_update.hip | 35 ++++++++++++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+
+diff --git a/libr3d/r3dh_gdn_recurrent_update.hip b/libr3d/r3dh_gdn_recurrent_update.hip
+index 6e71665..0e9ee91 100644
+--- a/libr3d/r3dh_gdn_recurrent_update.hip
++++ b/libr3d/r3dh_gdn_recurrent_update.hip
+@@ -196,6 +196,41 @@ static int ru_update_launch(
+   return (int)hipGetLastError();
+ }
+ 
++// Optional accepted-state export, versioned independently of kernel dispatch.
++// state = two contiguous [heads,128,128] slots, first anchor then factors.
++// Caller has fenced its producer and owns the clone exclusively. Synchronous;
++// leaves the live sequence and the process's anchor-mode setting untouched.
++// Ported from the RDNA3 KVMem producer (r3dh_gdn_recurrent_update.hip) for the
++// Radiance 2.9 Qwen4 DFlash2 KVMem bridge. The 2.9 kernel adds sidx_width; the
++// materializer passes the same six index columns as the original launch.
++extern "C" int rad_gdn_materialize_v1(void* state, int heads, int fp16, int accepted) {
++  if (!state || heads <= 0 || heads > 65535 || (fp16 != 0 && fp16 != 1) ||
++      accepted < 0 || accepted > RU_TMAX || (int64_t)accepted * RU_FSTR > RU_MARK_OFF)
++    return -1;
++  hipStream_t stream = nullptr;
++  int* meta = nullptr;
++  int status = 0;
++  const int host[9] = {0, 0, 0, 0, 0, 1, 1, 1, accepted};
++  if (hipStreamCreateWithFlags(&stream, hipStreamNonBlocking) != hipSuccess) return -2;
++  if (hipMalloc((void**)&meta, sizeof(host)) != hipSuccess) status = -3;
++  if (!status && hipMemcpyAsync(meta, host, sizeof(host), hipMemcpyHostToDevice, stream) != hipSuccess)
++    status = -4;
++  if (!status) {
++    const int64_t sh = RU_K * RU_V, ss = (int64_t)heads * sh;
++#define MATERIALIZE(SDT) hipLaunchKernelGGL((r3dh_gdn_recurrent_update_kernel<0,0,1,0,1,0,SDT>), \
++      dim3(1,heads,1), dim3(RU_V*2), 0, stream, nullptr, nullptr, nullptr, nullptr, nullptr, 0, \
++      nullptr, nullptr, (ru_state<SDT>::T*)state, ss, sh, nullptr, nullptr, nullptr, 0, 0, \
++      meta, meta+2, 6, 6, meta+8, nullptr, 0, nullptr, 0.0f, 0, heads, heads, 1.0f, 20.0f, RuConv{})
++    if (fp16) { MATERIALIZE(1); } else { MATERIALIZE(0); }
++#undef MATERIALIZE
++    if (hipGetLastError() != hipSuccess) status = -5;
++  }
++  if (hipStreamSynchronize(stream) != hipSuccess) status = -6;
++  if (meta && hipFree(meta) != hipSuccess) status = -7;
++  if (hipStreamDestroy(stream) != hipSuccess) status = -8;
++  return status;
++}
++
+ extern "C" int r3dh_gdn_recurrent_update_k128_v128_bf16_fp32state(
+     const void* q, const void* k, const void* v, const void* a, const void* b,
+     long long ab_stride, int ab_is_bf16, const void* A_log, const void* dt_bias, void* state,
+-- 
+2.55.0.windows.3
+

@@ -1,0 +1,93 @@
+{
+  "first": {
+    "id": "chatcmpl-db6f933579570a4b153f78e9",
+    "object": "chat.completion",
+    "created": 1798474067,
+    "model": "qwen4-35b-a3b-iq4r",
+    "system_fingerprint": "radiance-2.9.0",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "The sky appears blue due to a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it is made up of different colors, each with its own wavelength. Shorter wavelengths, like blue and violet, scatter more easily when they collide with gas molecules in the atmosphere, such as nitrogen and oxygen. Although violet actually scatters even more than blue, human eyes are more sensitive to blue light, and the sun emits less violet light, so"
+        },
+        "logprobs": null,
+        "finish_reason": "length"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 15047,
+      "completion_tokens": 90,
+      "total_tokens": 15137,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 15047,
+      "prompt_ms": 21601.860099999998,
+      "prompt_per_token_ms": 1.4356257127666643,
+      "prompt_per_second": 696.5603855567975,
+      "predicted_n": 90,
+      "predicted_ms": 2712.9696,
+      "preempted_ms": 0.0,
+      "predicted_per_token_ms": 30.482804494382023,
+      "predicted_per_second": 32.805380495232974,
+      "ttft_ms": 21604.599599999998,
+      "total_ms": 24317.569199999998,
+      "draft_n": 231,
+      "draft_n_accepted": 57
+    }
+  },
+  "second": {
+    "id": "chatcmpl-0ac9c37985ed16c1651f53f9",
+    "object": "chat.completion",
+    "created": 1798474093,
+    "model": "qwen4-35b-a3b-iq4r",
+    "system_fingerprint": "radiance-2.9.0",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "The sky appears blue due to a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it is made up of different colors, each with its own wavelength. Shorter wavelengths, like blue and violet, scatter more easily when they collide with gas molecules in the atmosphere, such as nitrogen and oxygen. Although violet actually scatters even more than blue, human eyes are more sensitive to blue light"
+        },
+        "logprobs": null,
+        "finish_reason": "length"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 15165,
+      "completion_tokens": 80,
+      "total_tokens": 15245,
+      "prompt_tokens_details": {
+        "cached_tokens": 15040
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 15040,
+      "prompt_n": 125,
+      "prompt_ms": 1184.5866999999998,
+      "prompt_per_token_ms": 9.476693599999999,
+      "prompt_per_second": 105.52203566020117,
+      "predicted_n": 80,
+      "predicted_ms": 795.6223,
+      "preempted_ms": 0.0,
+      "predicted_per_token_ms": 10.07116835443038,
+      "predicted_per_second": 99.29334559878475,
+      "ttft_ms": 1189.8642,
+      "total_ms": 1985.4865,
+      "draft_n": 77,
+      "draft_n_accepted": 69
+    }
+  },
+  "assistant1": "The sky appears blue due to a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it is made up of different colors, each with its own wavelength. Shorter wavelengths, like blue and violet, scatter more easily when they collide with gas molecules in the atmosphere, such as nitrogen and oxygen. Although violet actually scatters even more than blue, human eyes are more sensitive to blue light, and the sun emits less violet light, so"
+}

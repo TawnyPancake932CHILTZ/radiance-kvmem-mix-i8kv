@@ -1,0 +1,32 @@
+From 385295257de6a7994bbbe7eeda85b373f822dc06 Mon Sep 17 00:00:00 2001
+From: RDNA3LAB KVMem Port <kvmem-port@local>
+Date: Mon, 28 Dec 2026 18:37:45 +0800
+Subject: [PATCH 4/5] Enable KVMem bounded-residency admission for >native
+ logical contexts
+
+Port set_bounded_residency and set_serial_prefill after scheduler init. A prompt may now exceed the physical native KV pool and be retired between prefill chunks. Verified 9057-token and 90057-token needle requests with i8 KVMem + DFlash2-7 at logical_context=98304, resident_tokens=4864.
+---
+ core/engine.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/core/engine.cpp b/core/engine.cpp
+index 5117614..2c90589 100644
+--- a/core/engine.cpp
++++ b/core/engine.cpp
+@@ -4492,6 +4492,13 @@ int Engine::serve(std::unique_ptr<StallWatch> watch) {
+     } else {
+         RAD_TRY(sched_.init(ranks_[0]->program, cfg_, kv_iface_.get(), pc_iface_.get(), rio, &geo_));
+         sched_.set_cvec_cast(&cvec_cast_);
++        /* KVMem's pool_token_limit is a *residency* bound, not a logical
++         * context bound: the controller retires pages between chunks so a
++         * prompt may exceed the physical native KV pool. Without these two
++         * flags the scheduler refuses >physical prompts before the observer
++         * can evict, and query replay cannot isolate prefill steps. */
++        sched_.set_serial_prefill(observer_ && observer_->serial_prefill());
++        sched_.set_bounded_residency(observer_pool_tokens_ > 0);
+     }
+     /* The smallest step the prefill stager overlaps. A chunk held back for other work
+      * (--busy-prefill-chunk) stays at or above it; below it every routed layer reads its pooled
+-- 
+2.55.0.windows.3
+

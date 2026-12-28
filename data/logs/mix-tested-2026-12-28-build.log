@@ -1,0 +1,26 @@
+-- radiance: HIP backend ON, targets gfx1101
+-- radiance: HIP Release flags '-O3 -DNDEBUG'
+-- radiance: no libavformat -- image, video and audio input will be refused
+-- radiance: no RAD_PDFIUM_DIR -- PDF document parts will be refused
+-- radiance: no libomp under C:/Program Files/LLVM (RAD_LLVM_ROOT) -- host kernels run single-threaded
+-- radiance: still images via stb_image (no video, audio or image encoding)
+-- libr4d: RDNA4 (gfx12xx) only, and this build targets gfx1101 -- not built
+-- libhalo: RDNA 3.5 (gfx115x) only, and this build targets gfx1101 -- not built
+-- libr2d: RDNA2 (gfx103x, gfx10-3-generic) only, and this build targets gfx1101 -- not built
+-- libv20: Vega 20 (gfx906) only, and this build targets gfx1101 -- not built
+-- libcdna: AMD CDNA1 (gfx908) only, and this build targets gfx1101 -- not built
+-- libavx: compiled ISA levels 0;1;2;3
+-- glm: no device build for gfx12 here -- only the host reference is built
+-- Configuring done (2.5s)
+-- Generating done (2.1s)
+-- Build files have been written to: <LAB>/experiments/build-radiance-2.9-kvmem
+[0/2] Re-checking globbed directories...
+[1/5] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_memory.dir/adapter/statistics_capture.cpp.obj
+[2/5] Building CXX object kvmem-radiance/CMakeFiles/kvmem_radiance_memory.dir/adapter/statistics_observer.cpp.obj
+<LAB>/src/kvmem/backends/radiance/adapter/statistics_observer.cpp:1514:36: warning: comparison of integers of different signs: 'const int32_t' (aka 'const int') and 'uint32_t' (aka 'unsigned int') [-Wsign-compare]
+ 1514 |                 request.n_computed == frontier_, "terminal state is not the accepted frontier");
+      |                 ~~~~~~~~~~~~~~~~~~ ^  ~~~~~~~~~
+1 warning generated.
+[3/5] Linking HIP static library kvmem-radiance\kvmem_radiance_memory.lib
+[4/5] Linking HIP executable bin\radiance-kvmem-server.exe
+lld-link: warning: ignoring unknown argument '--build-id=sha1'

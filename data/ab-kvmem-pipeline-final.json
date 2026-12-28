@@ -1,0 +1,175 @@
+{
+  "base": "http://127.0.0.1:18652",
+  "label": "kvmem-pipeline-final",
+  "started": "2026-12-28 21:50:30",
+  "cases": [
+    {
+      "name": "short_prose",
+      "effort": "none",
+      "max_tokens": 220,
+      "ok": true,
+      "wall_s": 5.12,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 46,
+        "completion_tokens": 156,
+        "total_tokens": 202,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 46,
+        "prompt_ms": 207.37709999999998,
+        "prompt_per_token_ms": 4.508197826086956,
+        "prompt_per_second": 221.81812745958933,
+        "predicted_n": 156,
+        "predicted_ms": 4871.4259,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 31.42855419354839,
+        "predicted_per_second": 31.818199266871737,
+        "ttft_ms": 209.9142,
+        "total_ms": 5081.340099999999,
+        "draft_n": 427,
+        "draft_n_accepted": 94
+      },
+      "content_len": 841,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "The sky appears blue because of a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it encounters molecules of nitrogen and oxygen that are much smaller than the wavelengths of visible light. Sunlight is composed of all colors, each with different wavelengths. Shorter wavelengths, like blue and violet, scatter in every direction far more effectively than longer wavelengths like red and yellow. Although violet actually scatters even more than blue, the human eye is ",
+      "content_tail": "et actually scatters even more than blue, the human eye is far more sensitive to blue light, and the sun emits less violet, so our eyes perceive the sky as predominantly blue. This constant scattering of blue light in all directions is what gives the sky its characteristic color on any clear day, and it is why the color shifts to red and orange at sunset when light travels through more atmosphere.",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    },
+    {
+      "name": "long_prose_15k",
+      "effort": "none",
+      "max_tokens": 220,
+      "ok": true,
+      "wall_s": 28.6,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 15047,
+        "completion_tokens": 198,
+        "total_tokens": 15245,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 15047,
+        "prompt_ms": 22266.3353,
+        "prompt_per_token_ms": 1.4797856914999667,
+        "prompt_per_second": 675.7735297375137,
+        "predicted_n": 198,
+        "predicted_ms": 6322.1025,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 32.09189086294416,
+        "predicted_per_second": 31.160519779614457,
+        "ttft_ms": 22269.8811,
+        "total_ms": 28591.9836,
+        "draft_n": 546,
+        "draft_n_accepted": 119
+      },
+      "content_len": 1049,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "The sky appears blue because of a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it is made up of different colors, each with its own wavelength. Shorter wavelengths, like blue and violet, are scattered more efficiently by the gas molecules in the atmosphere than longer wavelengths like red or yellow. As sunlight travels through the air, it collides with nitrogen and oxygen molecules, which redirect the light in many directions. Blue light, having a shorter wave",
+      "content_tail": "an eye is more sensitive to blue wavelengths, and the sun emits less violet light, so we perceive the sky as predominantly blue. This effect is most pronounced when the sun is high in the sky and sunlight travels through less atmosphere. At sunrise and sunset, light passes through a thicker layer of atmosphere, scattering away most of the blue light and leaving the warmer reds and oranges visible.",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    },
+    {
+      "name": "long_reason_cpu_15k",
+      "effort": "high",
+      "max_tokens": 1600,
+      "ok": true,
+      "wall_s": 71.89,
+      "finish_reason": "length",
+      "usage": {
+        "prompt_tokens": 15061,
+        "completion_tokens": 1600,
+        "total_tokens": 16661,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1600
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 15061,
+        "prompt_ms": 21773.274299999997,
+        "prompt_per_token_ms": 1.445672551623398,
+        "prompt_per_second": 691.7195729261539,
+        "predicted_n": 1600,
+        "predicted_ms": 50099.800299999995,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 31.331957661038146,
+        "predicted_per_second": 31.91629488391394,
+        "ttft_ms": 21777.3841,
+        "total_ms": 71877.1844,
+        "draft_n": 4340,
+        "draft_n_accepted": 980
+      },
+      "content_len": 0,
+      "reasoning_len": 4044,
+      "repetition_score": 0.0,
+      "content_head": "",
+      "content_tail": "",
+      "reasoning_head": "The user wants a summary of Intel and AMD CPU development history, divided by year, listing what happened each year, the architectures released by both sides, and noting the impact. The bulk of the prompt is repeated filler text (\"The quick brown fox...\"), which is irrelevant — likely a test or padding. I should just answer the actual question.\n\nI should provide a comprehensive year-by-year history. Let me be careful with facts and note uncertainty where appropriate. Let me organize by eras.\n\nKe",
+      "reasoning_tail": "l-core, 2005, Smith Field); Intel Pentium Extreme Edition. AMD Athlon 64 X2 (April 2005) — first dual-core x86 for desktop. Impact: AMD led multicore.\n- 2006: Intel Core Microarchitecture (Merom/Conroe/Yonah) — Jan 2006 Core Duo, July 2006 Core 2. Impact: Intel abandoned NetBurst, huge IPC gain, reclaimed lead. AMD K10 \"Barcelona\" released March 2007 (45nm delayed to 2007), native quad-core.\n- 200"
+    },
+    {
+      "name": "clean_cpu_none",
+      "effort": "none",
+      "max_tokens": 1400,
+      "ok": true,
+      "wall_s": 26.12,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 56,
+        "completion_tokens": 717,
+        "total_tokens": 773,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 56,
+        "prompt_ms": 275.8175,
+        "prompt_per_token_ms": 4.9253124999999995,
+        "prompt_per_second": 203.03280248715183,
+        "predicted_n": 717,
+        "predicted_ms": 25830.2145,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 36.07571857541899,
+        "predicted_per_second": 27.719475577719265,
+        "ttft_ms": 278.2142,
+        "total_ms": 26108.4287,
+        "draft_n": 2324,
+        "draft_n_accepted": 384
+      },
+      "content_len": 1188,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "# Intel 与 AMD CPU 发展简史\n\n**1971–1980年代：起步与竞争萌芽**\n- **Intel 4004**（1971）：首款商用微处理器，4位，开创时代。\n- Intel x86系列（8086/80286/80386/80486）确立了x86架构统治地位。\n- **AMD** 早期为Intel做第二供应商，后凭逆向工程推出兼容芯片（Am9086等），并开发自有x86克隆。\n\n**1990年代：黄金竞争期**\n- Intel **Pentium**（1993）：超标量架构，性能跃升，但引发浮点缺陷（Pentium FDIV）风波。\n- **AMD K5**（1996）：首款自有架构AMD CPU，但市场反响平平。\n- **AMD K6-2**（1998）：集成L2缓存、支持3DNow!指令集，性价比突出，开始威胁Intel。\n- Intel同期推进Pentium II/III，转向Slot架构，引发兼容性争议。\n\n**2000年代：64位革命与酷睿崛起**\n- **AMD Athlon 64**（2003）：率先推出桌面级64位处理器（x86-64），迫使Intel",
+      "content_tail": "性能大幅逆袭，重新夺回市场份额。\n- AMD **EPYC**（2017）：服务器市场打破Intel垄断。\n- Intel 10代/11代酷睿勉强应对，工艺问题持续拖累。\n\n**2020年代至今：AI与多芯粒时代**\n- Intel **12/13/14代酷睿**：混合大小核架构（P核+E核）对标AMD，但工艺再度落后。\n- AMD **Zen 4/5**（RDNA、CDNA）：持续迭代，数据中心与桌面双线强势。\n- 双方竞逐**AI PC**、NPU集成、先进封装（Intel Foveros / AMD 3D V-Cache）。\n- Intel面临严峻挑战：工艺路线图波动、代工转型；AMD市值一度反超Intel。\n\n**核心脉络：** Intel开创x86时代→AMD以性价比追赶→AMD凭64位和Zen架构两度逆袭→Intel靠Core微架构续命但工艺滞后→当前格局为双强并立、各有攻守。",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    }
+  ]
+}

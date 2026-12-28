@@ -1,0 +1,1884 @@
+From 73540b09e65bd05eb8b020ca4eec78ff68f3bfbd Mon Sep 17 00:00:00 2001
+From: RDNA3LAB KVMem Port <kvmem-port@local>
+Date: Mon, 28 Dec 2026 17:28:37 +0800
+Subject: [PATCH 1/5] Port KVMem observer lifecycle and i8 capture into
+ Radiance 2.9
+
+Checkpoint: builds radiance-kvmem-server and qwen4exp plugins for gfx1101; Qwen4 i8 KV load and first KVMem chat pass. Includes CMake/ABI/model-specific conflict fixes, observer resume/begin/collect/finish hooks, host-side i8 attention feedback for KVMem, and auxiliary QSA block-key group skip.
+---
+ arch/common/rad_block_mtp_q.h |  14 +---
+ core/CMakeLists.txt           |   1 -
+ core/device/directio.cpp      |  65 ++++++++--------
+ core/device/directio.h        |  11 +--
+ core/device/hip_runtime.cpp   |   2 +-
+ core/device/host.cpp          |  94 +----------------------
+ core/device/paging.cpp        |  13 +---
+ core/diag/sysinfo.cpp         |   8 --
+ core/engine.cpp               |  67 ++++++++++++++++-
+ core/engine.h                 |   2 +-
+ core/engine_bringup.cpp       |   4 +-
+ core/engine_lora.cpp          |   4 +-
+ core/engine_mm.cpp            | 138 ----------------------------------
+ core/engine_server.cpp        |   5 ++
+ core/fleet/fleet.cpp          |  27 ++-----
+ core/format/radfile.cpp       |  65 ++++++----------
+ core/format/radfile.h         |   4 +-
+ core/kld.cpp                  |  27 ++-----
+ core/mm/processor.cpp         |  12 +--
+ core/mm/processor.h           |   3 -
+ core/plugin/loader.cpp        |  24 +++---
+ core/rad_core.h               |  10 ---
+ core/runtime/ctx.cpp          |   7 ++
+ core/runtime/ctx.h            |   3 +-
+ core/sched/scheduler.cpp      |   6 --
+ core/server/oai.cpp           |  58 ++++++++++++++
+ core/server/oai.h             |   4 +-
+ core/server/server.cpp        |   8 --
+ core/server/server.h          |   1 +
+ core/text/gguf.cpp            |  25 +++---
+ core/text/gguf.h              |   1 -
+ core/util/stallwatch.cpp      |  19 +----
+ core/util/stallwatch.h        |   4 -
+ libgeneric/CMakeLists.txt     |   3 +
+ 34 files changed, 262 insertions(+), 477 deletions(-)
+
+diff --git a/arch/common/rad_block_mtp_q.h b/arch/common/rad_block_mtp_q.h
+index df076e9..1872f02 100644
+--- a/arch/common/rad_block_mtp_q.h
++++ b/arch/common/rad_block_mtp_q.h
+@@ -190,7 +190,7 @@ struct MtpBlockQ {
+ 
+     int  declare(RadBuilder* b, Names& nm, const Geom& geom, int l, rad_kvgroup kv,
+                  int64_t rotary_dim, rad_weight tok_embd, rad_weight lm_head, float out_wadd,
+-                 const Wire& wire, const Src& src, const DenseFP8* mx_head = nullptr);
++                 const Wire& wire, const Src& src);
+     void step(RadCtx* c, const RadBatch* batch) const;
+ };
+ 
+@@ -198,7 +198,7 @@ template <class Ffn>
+ inline int MtpBlockQ<Ffn>::declare(RadBuilder* b, Names& nm, const Geom& geom, int l,
+                                      rad_kvgroup kv, int64_t rotary_dim, rad_weight tok_embd,
+                                      rad_weight lm_head, float out_wadd, const Wire& wire,
+-                                     const Src& src, const DenseFP8* mx_head) {
++                                     const Src& src) {
+     g = geom; w = wire; layer = l; w_tok = tok_embd; w_lm = lm_head;
+     rows = g.max_tok;
+     q2 = w.dq != 0;
+@@ -218,7 +218,7 @@ inline int MtpBlockQ<Ffn>::declare(RadBuilder* b, Names& nm, const Geom& geom, i
+         return RAD_E_UNSUPPORTED;
+     }
+     if (rows <= 0 || !w_tok || (!draft_head_calib_on &&
+-        (q2 ? (!w.ds || !w.dsum || !w.dlog || !w.didx || !w.dval) : ((!w_lm && !mx_head) || !w.logits))))
++        (q2 ? (!w.ds || !w.dsum || !w.dlog || !w.didx || !w.dval) : (!w_lm || !w.logits))))
+         return RAD_E_INVAL;
+ 
+     /* The normed embedding first, then the normed hidden state (see the header). */
+@@ -339,11 +339,7 @@ inline int MtpBlockQ<Ffn>::declare(RadBuilder* b, Names& nm, const Geom& geom, i
+ 
+     /* Only the fallback projects through the target's single lm_head. In particular do not
+      * declare an unused logits_gemm with a null weight when the target uses width classes. */
+-    if (!q2 && mx_head) {
+-        RAD_ARCH_TRY(mx_logits.declare(b, nm, g, "mtp_mx_logits", *mx_head, w.hout, w.logits));
+-        op_logits = mx_logits.cast;
+-        if (!op_logits) return RAD_E_INVAL;
+-    } else if (!q2) {
++    if (!q2) {
+         op_logits = rw(b, RAD_OP(b, "logits_gemm",
+                            RAD_PARAMS(RAD_RANGE("M", 1, g.max_logit_rows),
+                                       RAD_INT("n_vocab", g.n_vocab),
+@@ -505,8 +501,6 @@ inline void MtpBlockQ<Ffn>::step(RadCtx* c, const RadBatch* batch) const {
+                         praw(batch->seq_ids, RAD_I32, batch->n_seq), brows(couple_draws, L),
+                         RAD_B(couple_state));
+         }
+-    } else if (mx_logits.enabled) {
+-        mx_logits.step(c, L);
+     } else {
+         RAD_ISSUE_N(c, op_logits, L, brows(w.hout, L), RAD_W(w_lm), brows(w.logits, L));
+     }
+diff --git a/core/CMakeLists.txt b/core/CMakeLists.txt
+index 92c49d0..45bdb57 100644
+--- a/core/CMakeLists.txt
++++ b/core/CMakeLists.txt
+@@ -150,7 +150,6 @@ if(RAD_HIP_FOUND)
+       target_link_options(rad_core INTERFACE "LINKER:--export-dynamic-symbol=${sym}")
+     endif()
+   endforeach()
+-  endif()
+ endif()
+ 
+ # The engine binary. core/main.cpp is owned by the engine component.
+diff --git a/core/device/directio.cpp b/core/device/directio.cpp
+index 5a12d3c..4899b0a 100644
+--- a/core/device/directio.cpp
++++ b/core/device/directio.cpp
+@@ -8,9 +8,10 @@
+ #include <cstdlib>
+ #include <cstring>
+ 
+-#ifdef _WIN32
+-#include <malloc.h>
+-#endif
++#include <fcntl.h>
++#include <sys/stat.h>
++#include <sys/types.h>
++#include <unistd.h>
+ 
+ namespace rad {
+ namespace {
+@@ -21,27 +22,24 @@ constexpr int64_t kBounceBytes = 1 << 20;
+ int64_t align_down(int64_t v, int64_t a) { return v / a * a; }
+ 
+ /* Reads up to `bytes`, stopping at end of file. Returns the byte count, or a negative error. */
+-int64_t pread_some(const platform::File& file, void* dst, int64_t bytes, int64_t off) {
++int64_t pread_some(int fd, void* dst, int64_t bytes, int64_t off) {
+     int64_t done = 0;
+     while (done < bytes) {
+-        int64_t r = file.read_at((uint8_t*)dst + done, bytes - done, off + done);
++        ssize_t r = ::pread(fd, (uint8_t*)dst + done, (size_t)(bytes - done), (off_t)(off + done));
+         if (r < 0) {
++            if (errno == EINTR) continue;
+             return RAD_E_IO;
+         }
+         if (r == 0) break;
+         done += r;
+-        // A short unbuffered read at EOF can end inside a sector. Retrying at
+-        // that offset violates direct-I/O alignment (Windows and O_DIRECT).
+-        // Callers verify that this short result still covers their exact slice.
+-        if (done < bytes && r % DirectFile::alignment() != 0) break;
+     }
+     return done;
+ }
+ 
+ /* Fill `bytes` exactly. A short pread inside the file is a torn read, not a smaller one: end of
+  * file inside a range the caller said was there is an error. */
+-int pread_exact(const platform::File& file, void* dst, int64_t bytes, int64_t off) {
+-    const int64_t got = pread_some(file, dst, bytes, off);
++int pread_exact(int fd, void* dst, int64_t bytes, int64_t off) {
++    const int64_t got = pread_some(fd, dst, bytes, off);
+     if (got < 0) return (int)got;
+     if (got != bytes) return RAD_E_IO;
+     dio_progress.fetch_add((uint64_t)bytes, std::memory_order_relaxed);
+@@ -52,11 +50,13 @@ int pread_exact(const platform::File& file, void* dst, int64_t bytes, int64_t of
+     return RAD_OK;
+ }
+ 
+-int pwrite_exact(const platform::File& file, const void* src, int64_t bytes, int64_t off) {
++int pwrite_exact(int fd, const void* src, int64_t bytes, int64_t off) {
+     int64_t done = 0;
+     while (done < bytes) {
+-        int64_t w = file.write_at((const uint8_t*)src + done, bytes - done, off + done);
++        ssize_t w = ::pwrite(fd, (const uint8_t*)src + done, (size_t)(bytes - done),
++                             (off_t)(off + done));
+         if (w <= 0) {
++            if (w < 0 && errno == EINTR) continue;
+             return RAD_E_IO;
+         }
+         done += w;
+@@ -85,20 +85,20 @@ int DirectFile::open(const char* path, int flags) {
+     if (want_direct && fd_ < 0 && (errno == EINVAL || errno == ENOTSUP || errno == EOPNOTSUPP)) {
+         /* tmpfs and some network mounts refuse O_DIRECT outright. */
+         if (flags & RAD_DIO_ALLOW_BUFFERED) {
+-            file_.open(path, oflags, &error);
++            fd_ = ::open(path, oflags, 0600);
+             direct_ = false;
+-            if (file_.valid())
++            if (fd_ >= 0)
+                 RAD_WARN("directio: %s does not support O_DIRECT; opened buffered. Reads will go "
+                          "through the page cache, which is a second copy of every byte and evicts "
+                          "the weight pool's own pages.", path);
+         } else {
+             RAD_ERR("directio: cannot open %s with O_DIRECT: %s. The tier directory must be on a "
+-                    "filesystem that supports it.", path, error.c_str());
++                    "filesystem that supports it.", path, std::strerror(errno));
+             return RAD_E_IO;
+         }
+     }
+-    if (!file_.valid()) {
+-        RAD_ERR("directio: cannot open %s: %s", path, error.c_str());
++    if (fd_ < 0) {
++        RAD_ERR("directio: cannot open %s: %s", path, std::strerror(errno));
+         return RAD_E_IO;
+     }
+     return RAD_OK;
+@@ -140,7 +140,8 @@ int DirectFile::open_named(const char* path, int flags) {
+ }
+ 
+ void DirectFile::close() {
+-    file_.close();
++    if (fd_ >= 0) ::close(fd_);
++    fd_ = -1;
+     direct_ = false;
+     rad_aligned_free(bounce_);
+     bounce_ = nullptr;
+@@ -148,19 +149,17 @@ void DirectFile::close() {
+ }
+ 
+ int64_t DirectFile::size() const {
+-    return file_.size();
++    if (fd_ < 0) return -1;
++    struct stat st{};
++    if (::fstat(fd_, &st) != 0) return -1;
++    return (int64_t)st.st_size;
+ }
+ 
+ int DirectFile::bounce_ready() {
+     if (bounce_) return RAD_OK;
+     void* p = nullptr;
+-#ifdef _WIN32
+-    p = _aligned_malloc((size_t)kBounceBytes, (size_t)alignment());
+-    if (!p) return RAD_E_NOMEM;
+-#else
+     if (posix_memalign(&p, (size_t)alignment(), (size_t)kBounceBytes) != 0 || !p)
+         return RAD_E_NOMEM;
+-#endif
+     bounce_ = (uint8_t*)p;
+     bounce_bytes_ = kBounceBytes;
+     return RAD_OK;
+@@ -169,7 +168,7 @@ int DirectFile::bounce_ready() {
+ /* ------------------------------------------------------------------ read */
+ 
+ int DirectFile::read_at(void* dst, int64_t off, int64_t bytes) {
+-    if (!file_.valid()) return RAD_E_STATE;
++    if (fd_ < 0) return RAD_E_STATE;
+     if (!dst || off < 0 || bytes < 0) return RAD_E_INVAL;
+     if (bytes == 0) return RAD_OK;
+ 
+@@ -180,7 +179,7 @@ int DirectFile::read_at(void* dst, int64_t off, int64_t bytes) {
+ 
+     /* Fast path: one pread straight into the caller's pinned buffer. Every .rad extent lands here
+      * (movement units and rad_dev_alloc pools are both RAD_ALIGN_UNIT-aligned). */
+-    if (aligned) return pread_exact(file_, dst, bytes, off);
++    if (aligned) return pread_exact(fd_, dst, bytes, off);
+ 
+     /* O_DIRECT rejects unaligned transfers with EINVAL, so read an aligned superset through the
+      * bounce and copy out. This serves file tails and header/footer reads, never the mover; a
+@@ -195,7 +194,7 @@ int DirectFile::read_at(void* dst, int64_t off, int64_t bytes) {
+         const int64_t e = std::min(off + bytes, base + span);
+         if (e <= s) continue;
+ 
+-        const int64_t got = pread_some(file_, bounce_, span, base);
++        const int64_t got = pread_some(fd_, bounce_, span, base);
+         if (got < 0) return (int)got;
+         /* A short read is fine only if it still covers the requested slice. */
+         if (got < e - base) return RAD_E_IO;
+@@ -221,7 +220,7 @@ int DirectFile::read_covering(void* dst, int64_t off, int64_t bytes, int64_t nee
+ 
+ /* Aligned writes go straight through; anything else is a read-modify-write of whole blocks. */
+ int DirectFile::write_at(const void* src, int64_t off, int64_t bytes) {
+-    if (!file_.valid()) return RAD_E_STATE;
++    if (fd_ < 0) return RAD_E_STATE;
+     if (!src || off < 0 || bytes < 0) return RAD_E_INVAL;
+     if (bytes == 0) return RAD_OK;
+ 
+@@ -229,7 +228,7 @@ int DirectFile::write_at(const void* src, int64_t off, int64_t bytes) {
+     if (off > INT64_MAX - A || bytes > INT64_MAX - off - A) return RAD_E_INVAL;
+     const bool aligned = (off % A) == 0 && (bytes % A) == 0 &&
+                          ((uintptr_t)src % (uintptr_t)A) == 0;
+-    if (aligned) return pwrite_exact(file_, src, bytes, off);
++    if (aligned) return pwrite_exact(fd_, src, bytes, off);
+ 
+     RAD_TRY(bounce_ready());
+     const int64_t old_size = size();
+@@ -241,7 +240,7 @@ int DirectFile::write_at(const void* src, int64_t off, int64_t bytes) {
+         const int64_t span = std::min(bounce_bytes_, hi - base);
+         /* Read-modify-write the whole chunk, including fully covered interior blocks. The extra
+          * reads are deliberate: this path is for correctness at boundaries, not throughput. */
+-        const int64_t got = pread_some(file_, bounce_, span, base);
++        const int64_t got = pread_some(fd_, bounce_, span, base);
+         if (got < 0) return (int)got;
+         if (got < span) std::memset(bounce_ + got, 0, (size_t)(span - got));
+ 
+@@ -249,12 +248,12 @@ int DirectFile::write_at(const void* src, int64_t off, int64_t bytes) {
+         const int64_t e = std::min(off + bytes, base + span);
+         if (e > s)
+             std::memcpy(bounce_ + (s - base), (const uint8_t*)src + (s - off), (size_t)(e - s));
+-        RAD_TRY(pwrite_exact(file_, bounce_, span, base));
++        RAD_TRY(pwrite_exact(fd_, bounce_, span, base));
+     }
+ 
+     /* The last chunk padded the file to a block boundary; truncate back to the real end. */
+     const int64_t want = std::max(old_size, off + bytes);
+-    if (size() > want && !file_.resize(want)) return RAD_E_IO;
++    if (size() > want && ::ftruncate(fd_, (off_t)want) != 0) return RAD_E_IO;
+     return RAD_OK;
+ }
+ 
+diff --git a/core/device/directio.h b/core/device/directio.h
+index 643f846..913329b 100644
+--- a/core/device/directio.h
++++ b/core/device/directio.h
+@@ -13,7 +13,6 @@
+ #pragma once
+ #include <atomic>
+ #include <cstdint>
+-#include "../platform/file.h"
+ 
+ namespace rad {
+ 
+@@ -61,16 +60,12 @@ public:
+     int  open_named(const char* path, int flags);
+     void close();
+ 
+-    bool    is_open() const { return file_.valid(); }
++    bool    is_open() const { return fd_ >= 0; }
+     /* Whether the open actually got O_DIRECT. False only under RAD_DIO_ALLOW_BUFFERED. */
+     bool    direct() const  { return direct_; }
+-    bool    resize(int64_t bytes) { return file_.resize(bytes); }
++    int     fd() const      { return fd_; }
+     int64_t size() const;
+ 
+-    /* Raw positional read for the paging verifier's aligned read through EOF. */
+-    int64_t read_some_at(void* dst, int64_t off, int64_t bytes) const {
+-        return file_.read_at(dst, bytes, off);
+-    }
+     /* Exact reads and writes: a short transfer is RAD_E_IO, never a partial success, so callers
+      * need no byte-count check.
+      *
+@@ -93,7 +88,7 @@ public:
+ private:
+     int  bounce_ready();
+ 
+-    platform::File file_;
++    int      fd_      = -1;
+     bool     direct_  = false;
+     uint8_t* bounce_  = nullptr;
+     int64_t  bounce_bytes_ = 0;
+diff --git a/core/device/hip_runtime.cpp b/core/device/hip_runtime.cpp
+index de1b619..89a21d0 100644
+--- a/core/device/hip_runtime.cpp
++++ b/core/device/hip_runtime.cpp
+@@ -594,7 +594,7 @@ int stream_sync(RadStream s) {
+ }
+ struct Event { hipEvent_t handle = nullptr; unsigned flags = 0; };
+ int event_create(RadEvent* out, unsigned flags) {
+-    if (!out || (flags & ~(RAD_EVENT_LOCAL | RAD_EVENT_HOST_WAIT))) return RAD_E_INVAL;
++    if (!out || (flags & ~(RAD_EVENT_LOCAL | RAD_EVENT_HOST_WAIT | RAD_EVENT_ACQUIRE_SYSTEM))) return RAD_E_INVAL;
+     *out = nullptr;
+     auto* e = new(std::nothrow) Event;
+     if (!e) return RAD_E_NOMEM;
+diff --git a/core/device/host.cpp b/core/device/host.cpp
+index 6388069..a05852b 100644
+--- a/core/device/host.cpp
++++ b/core/device/host.cpp
+@@ -19,7 +19,6 @@
+ 
+ #include <algorithm>
+ #include <atomic>
+-#include <algorithm>
+ #include <chrono>
+ #include <condition_variable>
+ #include <cstdint>
+@@ -31,16 +30,8 @@
+ #include <unordered_map>
+ #include <vector>
+ 
+-#ifdef _WIN32
+-#define WIN32_LEAN_AND_MEAN
+-#define NOMINMAX
+-#include <windows.h>
+-#include <malloc.h>
+-#include <map>
+-#else
+ #include <sys/mman.h>
+ #include <unistd.h>
+-#endif
+ 
+ namespace rad {
+ namespace {
+@@ -345,7 +336,6 @@ int64_t physical_ram() {
+     long long pages = sysconf(_SC_PHYS_PAGES), page = sysconf(_SC_PAGESIZE);
+     if (pages <= 0 || page <= 0) return 8ll << 30;
+     return (int64_t)pages * (int64_t)page;
+-#endif
+ }
+ 
+ /* The fake per-device VRAM budget. Read on every call so a test can change it. Default: half of
+@@ -446,12 +436,7 @@ void* h_alloc(int64_t bytes, int kind) {
+     /* All kinds are the same memory here, but the kind is recorded so mismatched frees are
+      * caught. The size is rounded up to whole pages so DirectFile can read an aligned superset
+      * into it without overrunning. */
+-#ifdef _WIN32
+-    p = _aligned_malloc(static_cast<size_t>(align_up(bytes, kAlign)), kAlign);
+-    if (!p) {
+-#else
+     if (posix_memalign(&p, (size_t)kAlign, (size_t)align_up(bytes, kAlign)) != 0 || !p) {
+-#endif
+         device_set_error("rad_dev_alloc(%lld, kind=%d): out of host memory",
+                          (long long)bytes, kind);
+         return nullptr;
+@@ -841,7 +826,7 @@ int64_t h_vmem_granularity(void) { return kVmemGranule; }
+ /* Each reservation's card, recorded at reserve: the thread that later commits into a pool, or
+  * releases it at teardown, may have selected another card, and the pages count against the card
+  * the range was reserved for (as the AQL backend's VRes does). Keyed by base. */
+-struct VRange { char* end; int device; void* raw = nullptr; };
++struct VRange { char* end; int device; };
+ std::mutex                   g_vres_mu;
+ std::map<const char*, VRange> g_vres;
+ 
+@@ -853,82 +838,6 @@ int vmem_device_of(const void* addr) {
+     return (const char*)addr < it->second.end ? it->second.device : t_device;
+ }
+ 
+-/* Ranges backed as host memory (h_vmem_commit_host): not counted as the device's. */
+-std::mutex             g_hostkind_mu;
+-std::set<const char*>  g_hostkind;
+-
+-bool take_hostkind(const void* addr) {
+-    std::lock_guard<std::mutex> lk(g_hostkind_mu);
+-    return g_hostkind.erase((const char*)addr) > 0;
+-}
+-
+-#ifdef _WIN32
+-// Windows releases an entire reservation, unlike POSIX's splittable munmap.
+-// Keep the raw reservation so alignment never opens a release/re-reserve race.
+-void* h_vmem_reserve(int64_t bytes, int64_t align) {
+-    if (bytes <= 0) return nullptr;
+-    align = std::max(align, kVmemGranule);
+-    if (bytes > INT64_MAX - align) return nullptr;
+-    void* raw = VirtualAlloc(nullptr, static_cast<size_t>(bytes+align), MEM_RESERVE, PAGE_NOACCESS);
+-    if (!raw) return nullptr;
+-    auto* aligned = reinterpret_cast<void*>(align_up(reinterpret_cast<intptr_t>(raw), align));
+-    try {
+-        std::lock_guard<std::mutex> lock(g_vres_mu);
+-        g_vres.emplace(static_cast<char*>(aligned), VRange{static_cast<char*>(aligned) + bytes, t_device, raw});
+-    } catch (...) { VirtualFree(raw,0,MEM_RELEASE); return nullptr; }
+-    return aligned;
+-}
+-void h_vmem_release(void* base, int64_t bytes) {
+-    if (!base || bytes <= 0) return;
+-    std::lock_guard<std::mutex> lock(g_vres_mu);
+-    auto it = g_vres.find(static_cast<const char*>(base));
+-    if (it == g_vres.end()) return;
+-    if (VirtualFree(it->second.raw,0,MEM_RELEASE)) g_vres.erase(it);
+-    else device_set_error("VirtualFree(MEM_RELEASE) failed: %lu", GetLastError());
+-}
+-int h_vmem_commit(void* addr, int64_t bytes) {
+-    if (!addr || bytes <= 0) return RAD_E_INVAL;
+-    if (VirtualAlloc(addr, static_cast<size_t>(bytes), MEM_COMMIT, PAGE_READWRITE) != addr) return RAD_E_NOMEM;
+-    g_used[vmem_device_of(addr)].fetch_add(bytes, std::memory_order_relaxed);
+-    return RAD_OK;
+-}
+-int h_vmem_decommit(void* addr, int64_t bytes) {
+-    if (!addr || bytes <= 0) return RAD_E_INVAL;
+-    if (!VirtualFree(addr, static_cast<size_t>(bytes), MEM_DECOMMIT)) return RAD_E_INVAL;
+-    if (!take_hostkind(addr)) g_used[vmem_device_of(addr)].fetch_sub(bytes, std::memory_order_relaxed);
+-    return RAD_OK;
+-}
+-int h_vmem_commit_units(void* addr, int64_t bytes, int64_t unit) {
+-    if (unit <= 0 || bytes % unit) return RAD_E_INVAL;
+-    return h_vmem_commit(addr, bytes);
+-}
+-int h_vmem_commit_host(void* addr, int64_t bytes) {
+-    if (!addr || bytes <= 0) return RAD_E_INVAL;
+-    if (VirtualAlloc(addr, (size_t)bytes, MEM_COMMIT, PAGE_READWRITE) != addr) return RAD_E_NOMEM;
+-    std::lock_guard<std::mutex> lk(g_hostkind_mu);
+-    g_hostkind.insert((const char*)addr);
+-    return RAD_OK;
+-}
+-// The host backend owns ordinary RAM on both sides. Exchange bytes and their kind;
+-// Windows cannot remap a subrange of VirtualAlloc reservations as Linux mremap does.
+-int h_vmem_swap(void* a, void* b, int64_t bytes) {
+-    if (!a || !b || bytes <= 0) return RAD_E_INVAL;
+-    if (a == b) return RAD_OK;
+-    const auto x = (uintptr_t)a, y = (uintptr_t)b;
+-    if ((x > y ? x-y : y-x) < (uint64_t)bytes) return RAD_E_INVAL;
+-    std::swap_ranges((uint8_t*)a, (uint8_t*)a + bytes, (uint8_t*)b);
+-    std::lock_guard<std::mutex> lk(g_hostkind_mu);
+-    const bool ha=g_hostkind.erase((const char*)a)>0, hb=g_hostkind.erase((const char*)b)>0;
+-    if (hb) g_hostkind.insert((const char*)a);
+-    if (ha) g_hostkind.insert((const char*)b);
+-    return RAD_OK;
+-}
+-int h_vmem_protect(void* addr, int64_t bytes) {
+-    if (!addr || bytes <= 0) return RAD_E_INVAL;
+-    DWORD old{};
+-    return VirtualProtect(addr, static_cast<size_t>(bytes), PAGE_READWRITE, &old) ? RAD_OK : RAD_E_INVAL;
+-}
+-#else
+ void* h_vmem_reserve(int64_t bytes, int64_t align) {
+     if (bytes <= 0) return nullptr;
+     if (align < kVmemGranule) align = kVmemGranule;
+@@ -1118,7 +1027,6 @@ int h_vmem_protect(void* addr, int64_t bytes) {
+     }
+     return RAD_OK;
+ }
+-#endif
+ 
+ int h_vram_used(int device, int64_t* out) {
+     if (!out || device < 0 || device >= host_count()) return RAD_E_INVAL;
+diff --git a/core/device/paging.cpp b/core/device/paging.cpp
+index b5ba672..3af0dff 100644
+--- a/core/device/paging.cpp
++++ b/core/device/paging.cpp
+@@ -1,4 +1,3 @@
+-#include "platform/aligned.h"
+ /* paging.cpp -- parking an engine's memory in chunks (device.h, "parking"; docs/MULTIMODEL.md §7).
+  *
+  * An engine's large device allocation is one reserved address range mapped in kChunk pieces, each
+@@ -44,14 +43,7 @@
+ #include <string>
+ #include <sys/stat.h>
+ #include <thread>
+-#ifdef _WIN32
+-#include <process.h>
+-#include <io.h>
+-#define getpid _getpid
+-#define unlink _unlink
+-#else
+ #include <unistd.h>
+-#endif
+ #include <vector>
+ 
+ namespace rad {
+@@ -324,7 +316,7 @@ int fill_expected_part(const std::vector<Piece>& g, uint8_t* out, uint8_t* scr)
+     const int64_t want = align_up(hi, A) - lo;
+     int64_t got = 0;
+     while (got < want) {
+-        const int64_t r = file->read_some_at(scr + got, lo + got, want - got);
++        const ssize_t r = ::pread(fd, scr + got, (size_t)(want - got), (off_t)(lo + got));
+         if (r < 0) {
+             if (errno == EINTR) continue;
+             return RAD_E_IO;
+@@ -371,7 +363,8 @@ void* scratch_take(int64_t n) {
+         auto& v = g_scr_free[n];
+         if (!v.empty()) { void* p = v.back(); v.pop_back(); return p; }
+     }
+-    return platform::aligned_allocate((size_t)DirectFile::alignment(), (size_t)n);
++    void* p = nullptr;
++    return posix_memalign(&p, (size_t)DirectFile::alignment(), (size_t)n) == 0 ? p : nullptr;
+ }
+ void scratch_give(void* p, int64_t n) {
+     if (!p) return;
+diff --git a/core/diag/sysinfo.cpp b/core/diag/sysinfo.cpp
+index 059346b..01df1ff 100644
+--- a/core/diag/sysinfo.cpp
++++ b/core/diag/sysinfo.cpp
+@@ -18,14 +18,9 @@
+ #include <map>
+ #include <set>
+ #include <sstream>
+-#ifdef _WIN32
+-#define NOMINMAX
+-#include <windows.h>
+-#else
+ #include <sys/resource.h>
+ #include <sys/syscall.h>
+ #include <unistd.h>
+-#endif
+ 
+ namespace rad {
+ namespace diag {
+@@ -387,7 +382,6 @@ Facts collect(const std::string& root, const std::vector<std::string>* managed)
+     if (root.empty()) {
+         const long long ps = sysconf(_SC_PAGE_SIZE);
+         if (ps > 0) f.host.page_size = ps;
+-#endif
+     }
+     read_host(root, &f.host);
+     /* Every display-class device, used by the engine or not (an iGPU, an excluded card). */
+@@ -463,7 +457,6 @@ std::vector<CardSample> sample_cards(const std::string& root, const std::vector<
+ }
+ 
+ void probe_process(HostFacts* h) {
+-#ifndef _WIN32
+     struct rlimit rl{};
+     if (getrlimit(RLIMIT_MEMLOCK, &rl) == 0)
+         h->memlock_soft = rl.rlim_cur == RLIM_INFINITY ? -2 : (int64_t)rl.rlim_cur;
+@@ -481,7 +474,6 @@ void probe_process(HostFacts* h) {
+         h->io_uring = fmt("refused (%s)", std::strerror(errno));
+     }
+ #endif
+-#endif
+ }
+ 
+ std::vector<std::string> env_names(char* const* env, const char* prefix) {
+diff --git a/core/engine.cpp b/core/engine.cpp
+index bbf1af3..2be241b 100644
+--- a/core/engine.cpp
++++ b/core/engine.cpp
+@@ -52,7 +52,6 @@
+ #include <sys/stat.h>
+ #include <sys/mman.h>
+ #include <unistd.h>
+-#endif
+ 
+ namespace rad {
+ 
+@@ -807,8 +806,8 @@ void Engine::xflex_tick(bool busy) {
+     const int64_t kept = m0.turnover_bytes();
+     if (usable == cur && m0.flex_offered_bytes() - m0.flex_used_bytes() > kept + step / 2) return;
+     struct RankMemory final : ExpertMemoryOps {
+-        std::vector<std::unique_ptr<Rank>>& ranks;
+-        explicit RankMemory(std::vector<std::unique_ptr<Rank>>& r) : ranks(r) {}
++        std::vector<std::shared_ptr<Rank>>& ranks;
++        explicit RankMemory(std::vector<std::shared_ptr<Rank>>& r) : ranks(r) {}
+         size_t rank_count() const override { return ranks.size(); }
+         VMem& memory(size_t rank) override { return ranks[rank]->xflex; }
+         int select(size_t rank) override { return rad_dev_set(ranks[rank]->device); }
+@@ -1203,6 +1202,7 @@ Engine::~Engine() {
+         /* Drain and close the checkpoint store before destroying rank streams/contexts so any
+          * in-flight disk writes and RadEvents complete cleanly while the device layer is alive. */
+         ck_store_.close();
++        if (observer_) observer_->shutdown();
+         for (auto& r : ranks_) {
+             /* Detach the mover before ctx.shutdown() destroys the compute stream and frees the arena:
+              * unissued copies are dropped and any DMA or stream copy already in flight drains first. */
+@@ -1759,6 +1759,9 @@ int Engine::step_loop() {
+     /* The next step's forward pass when already issued behind the previous step, before its
+      * readback (Scheduler::step_next). */
+     const RadBatch* ahead = nullptr;
++    const auto observe=[&](auto&& fn) {
++        return sched_.observing(fn,[&](uint64_t id){return observer_->holds_sequence(id);});
++    };
+     /* Held across every GPU-active TP>=2 window (including an in-flight `ahead` step) so a newly
+      * woken TP>=2 engine on overlapping cards can never launch while a prior `ahead` step is still
+      * executing on the GPUs. Uncontended cost when alone is a single mutex lock per active burst. */
+@@ -1896,6 +1899,35 @@ int Engine::step_loop() {
+          * produces_token, 1 + n_spec rows each. Row and sequence indices differ (a mid-prompt
+          * chunk produces no row). */
+         const StepPlan& plan = sched_.plan();
++        if (observer_) {
++            int64_t resumed = -1;
++            std::string refusal;
++            const int rs = observe([&] { return observer_->resume(plan, &resumed, &refusal); });
++            if ((rs==RAD_E_IO || rs==RAD_E_FULL) && plan.e.size()==1 && plan.e[0].is_prefill) {
++                for (auto& rank : ranks_) {
++                    const int drained = rad_stream_sync(rank->ctx.stream());
++                    if (drained < 0) return fail_loop(drained);
++                }
++                const int rc = sched_.reject_unsampled(plan.e[0].seq, rs);
++                if (rc < 0) return fail_loop(rc);
++                sched_.step_finished(); drain_completed(); sched_.publish(false); continue;
++            }
++            if (rs < 0) return fail_loop(rs);
++            if (resumed == 0 && refusal.empty()) {
++                if (plan.e.size() != 1) return fail_loop(RAD_E_STATE);
++                const int rc = sched_.defer_resume(plan.e[0].seq);
++                if (rc < 0) return fail_loop(rc);
++                sched_.step_finished(); drain_completed(); sched_.publish(false); continue;
++            }
++            if (resumed >= 0 || !refusal.empty()) {
++                if (plan.e.size() != 1) return fail_loop(RAD_E_STATE);
++                const int rc = sched_.finish_resume(plan.e[0].seq, resumed, refusal);
++                if (rc < 0) return fail_loop(rc);
++                drain_completed(); sched_.publish(false); continue;
++            }
++            const int os = observe([&] { return observer_->begin(plan); });
++            if (os < 0) return fail_loop(os);
++        }
+         /* One entry per request; Sampler::build_step expands each into 1 + n_draft rows itself
+          * (giving each position its RNG coordinate), so one push per row would stage (1+n)^2 rows.
+          * `first_row` indexes sampled tokens, so it counts rows. */
+@@ -2312,7 +2344,34 @@ int Engine::step_loop() {
+             res.first_row = so.first_row.data();
+         }
+         res.path = so.path.empty() ? nullptr : so.path.data();
+-        st = sched_.commit(res);
++        std::vector<int32_t> observer_accepted;
++        if (observer_) {
++            observer_accepted = so.accepted;
++            res.n_accepted = observer_accepted.data();
++            for (size_t i = 0; i < plan.e.size(); ++i) {
++                const auto& e = plan.e[i];
++                if (!e.is_prefill && e.req && e.req->max_tokens > 0) {
++                    const int64_t room = std::max<int64_t>(0, e.req->max_tokens - (int64_t)e.req->output.size());
++                    observer_accepted[i] = (int32_t)std::min<int64_t>(observer_accepted[i], room);
++                }
++            }
++            st = observe([&] { return observer_->collect(plan, res); });
++            if (st < 0) return fail_loop(st);
++            if (so.early) {
++                st = rad_event_sync(step_end_);
++                if (st < 0) return fail_loop(st);
++                so.early = false;
++            }
++            int refusal_status = RAD_E_FULL;
++            for (auto id = observer_->take_request_refusal(&refusal_status); id;
++                 id = observer_->take_request_refusal(&refusal_status)) {
++                st = sched_.fail_observer(id, refusal_status);
++                if (st < 0) return fail_loop(st);
++            }
++        }
++        st = observer_ ? sched_.commit(res, [this](const StepEntry& e, const Request& r) {
++            return observer_->finish(e, r);
++        }) : sched_.commit(res);
+         if (t_on) phase_mark(PH_COMMIT);
+         if (st < 0) { RAD_ERR("commit: %s", rad_strerror(st)); return fail_loop(st); }
+         /* With the ids read ahead of the drafter's passes, the commit streamed the tokens while
+diff --git a/core/engine.h b/core/engine.h
+index d9c256d..66e23d2 100644
+--- a/core/engine.h
++++ b/core/engine.h
+@@ -93,7 +93,7 @@ struct LoadProgress {
+ class Engine {
+ public:
+     friend struct EngineMemoryTestAccess;
+-    explicit Engine(Config cfg);
++    explicit Engine(Config cfg, std::unique_ptr<StepObserver> observer = nullptr);
+     ~Engine();
+ 
+     /* Steps 1..6. Returns negative after printing what failed and why; missing kernels are
+diff --git a/core/engine_bringup.cpp b/core/engine_bringup.cpp
+index 92804de..225ed4b 100644
+--- a/core/engine_bringup.cpp
++++ b/core/engine_bringup.cpp
+@@ -308,7 +308,6 @@ static int64_t meminfo_bytes(const char* key) {
+     while (std::getline(f, line))
+         if (std::sscanf(line.c_str(), want.c_str(), &kb) == 1) return (int64_t)kb * 1024;
+     return -1;
+-#endif
+ }
+ 
+ /* The amdgpu driver's cap on the memory every process together pins: RAM less 1/64 and 1.5 GiB
+@@ -2454,7 +2453,6 @@ int Engine::plan() {
+             if (dev_integrated(r->device)) {
+                 const long long pages = sysconf(_SC_PHYS_PAGES), page = sysconf(_SC_PAGE_SIZE);
+                 if (pages > 0 && page > 0) f.host_reserve = (int64_t)pages * page / 8;
+-#endif
+             }
+             arena_plan_bytes(r->program, nullptr, &f.arena);
+             f.statics = wf.statics;
+@@ -3585,10 +3583,12 @@ int Engine::start() {
+         d.profile_ops = cfg_.profile_ops;
+         bind_kv_pools(r->program, [&](int32_t g) { return r->kv.plan(g); }, &d.kv);
+         d.registry    = reg_.get();
++        if (observer_) RAD_TRY(observer_->configure(cfg_, d));
+         {
+             TpCardPause pause({ r->device });
+             RAD_TRY(r->ctx.init(d));
+         }
++        if (observer_) RAD_TRY(observer_->bind_rank({r, &r->kv, &r->ctx}));
+ 
+         /* The mover orders every transfer against the kernels reading its slot via an event on the
+          * compute stream (Mover::record_gate), which exists only after Ctx::init. Bound even for a
+diff --git a/core/engine_lora.cpp b/core/engine_lora.cpp
+index a315d7f..519d6a8 100644
+--- a/core/engine_lora.cpp
++++ b/core/engine_lora.cpp
+@@ -62,8 +62,8 @@ int read_targets(const std::string& dir, std::set<std::string>* out, std::string
+ }
+ 
+ bool is_file(const std::string& p) {
+-    std::error_code ec;
+-    return std::filesystem::is_regular_file(p, ec);
++    struct stat sb{};
++    return stat(p.c_str(), &sb) == 0 && S_ISREG(sb.st_mode);
+ }
+ 
+ /* '|' is excluded from adapter names and never appears in a printed strength. */
+diff --git a/core/engine_mm.cpp b/core/engine_mm.cpp
+index f23a1c2..d4a61a1 100644
+--- a/core/engine_mm.cpp
++++ b/core/engine_mm.cpp
+@@ -16,11 +16,6 @@
+ #include "engine_priv.h"
+ 
+ #include "mm/processor.h"
+-#include "mm/vision_cache.h"
+-#include "mm/cpu_cancel.h"
+-#include <future>
+-#include <deque>
+-#include <stdexcept>
+ 
+ #include <chrono>
+ #include <cstdio>
+@@ -30,143 +25,10 @@
+ 
+ namespace rad {
+ 
+-
+-struct VisionPipeline {
+-    mm::VisionCache cache;
+-    Program program;
+-    Ctx ctx;
+-    bool ready=false;
+-    std::deque<std::shared_ptr<mm::Item>> waiting;
+-    std::shared_ptr<mm::Item> source, result;
+-    std::future<int> work;
+-    std::atomic<bool> cancel{false};
+-    int device=0;
+-    ArchStepFn step=nullptr;
+-    explicit VisionPipeline(size_t bytes):cache(bytes) {}
+-    ~VisionPipeline(){cancel=true;if(work.valid())work.wait();ctx.shutdown();}
+-};
+-
+-// Retain handle numbering for the architecture's immutable vision declaration, but remove all
+-// language-model ops/buffer allocations. Weight pointers refer to the engine-owned mapped file.
+-static Program cpu_vision_program(const Program& source) {
+-    Program p=source;
+-    p.kv_groups.clear();p.meta.n_expert=0;
+-    p.arena_bytes=0;p.arena_fixed_bytes=0;p.arena_stage_off=-1;p.arena_stage_bytes=0;
+-    p.scratch_bytes=0;p.scratch_regions=1;p.scratch_bytes_lane1=0;
+-    for(size_t i=1;i<p.buffers.size();++i) {
+-        auto& b=p.buffers[i];
+-        if(b.name.rfind("v.",0)!=0) {
+-            b.decl={};b.decl.dtype=RAD_F32;b.decl.rank=1;b.decl.shape[0]=1;
+-            b.arena_offset=0;b.bytes=sizeof(float);
+-        }
+-        b.decl.domain=RAD_DOMAIN_HOST;
+-    }
+-    for(size_t i=1;i<p.ops.size();++i) {
+-        auto& o=p.ops[i];
+-        if(!o.host_forced){o=OpInfo{};o.host_forced=true;continue;}
+-        for(auto& b:o.bands) {
+-            b.dom[RAD_DOMAIN_DEVICE]={};
+-            const auto& host=b.dom[RAD_DOMAIN_HOST];
+-            if(!host.row || host.scratch_bytes)throw std::runtime_error("CPU encoder needs a scratch-free host kernel");
+-        }
+-    }
+-    return p;
+-}
+-
+-static int encode_cpu_item(VisionPipeline& v) {
+-    try {
+-        RAD_TRY(rad_dev_set(v.device));
+-        if(!v.ready) {
+-            CtxDesc d{};d.program=&v.program;d.device=v.device;d.arch_step=v.step;d.record_passes=false;
+-            RAD_TRY(v.ctx.init(d));v.ready=true;
+-        }
+-        if(v.cancel)return RAD_OK;
+-        auto& item=*v.result;
+-        if(item.kind!=mm::Kind::Image || item.n_seg!=1)return RAD_E_UNSUPPORTED;
+-        const auto start=mm::vision_now_ns();
+-        item.stats->encode_start_ns=start;item.stats->phase=2;
+-        item.stats->queued_ns=start-item.queued_at_ns;
+-        std::vector<int32_t> coords(4*item.n_patch);item.coords(0,item.n_patch,coords.data());
+-        int32_t cu[2]={0,int32_t(item.n_patch)};
+-        RadBatch b{};b.enc=RAD_MM_IMAGE;b.phase=RAD_PHASE_PREFILL;
+-        b.enc_n_patch=item.n_patch;b.enc_pixels=item.pixels.data();b.enc_coord=coords.data();
+-        b.enc_n_seg=1;b.enc_cu=cu;b.enc_max_seg=int32_t(item.n_patch);
+-        cpu_encoder_cancel_token(&v.cancel);
+-        const int rc=v.ctx.run_step(&b);
+-        cpu_encoder_cancel_token(nullptr);
+-        item.stats->encode_ns=mm::vision_now_ns()-start;
+-        if(rc<0 || v.cancel)return rc;
+-        auto* data=static_cast<const uint16_t*>(v.ctx.buf_ptr(v.program.encoder.out));
+-        if(!data)return RAD_E_STATE;
+-        item.embd.assign(data,data+item.n_rows()*v.program.encoder.n_embd);item.encoded=true;
+-        if(const char* dir=std::getenv("RADIANCE_DEBUG_MM_DUMP");dir && *dir) {
+-            const auto dump=[&](const char* ext,const std::vector<uint16_t>& values) {
+-                char path[512];std::snprintf(path,sizeof path,"%s/mm_%016llx%016llx_%dx%dx%d%s",dir,
+-                    (unsigned long long)item.key_hi,(unsigned long long)item.key_lo,item.grid_t,item.grid_h,item.grid_w,ext);
+-                if(FILE* file=std::fopen(path,"wb")){std::fwrite(values.data(),sizeof(uint16_t),values.size(),file);std::fclose(file);}
+-            };
+-            dump(".pix.bf16",item.pixels);dump(".bf16",item.embd);
+-        }
+-        return RAD_OK;
+-    } catch(const std::exception& e){cpu_encoder_cancel_token(nullptr);RAD_ERR("CPU encoder: %s",e.what());return RAD_E_STATE;}
+-}
+-
+-void Engine::stop_vision(){if(vision_)rad_dev_set(vision_->device);vision_.reset();}
+-int Engine::run_cpu_encodes(std::vector<std::shared_ptr<mm::Item>> items) {
+-    if(!vision_ && items.empty())return RAD_OK;
+-    if(!vision_) {
+-        try {
+-            auto pending=std::make_shared<VisionPipeline>(mm::vision_cache_bytes());
+-            pending->program=cpu_vision_program(ranks_[0]->program);
+-            pending->device=ranks_[0]->device;pending->step=arch_step_;
+-            vision_=std::move(pending);
+-        } catch(const std::exception& e) {
+-            for(const auto& item:items)item->stats->status=RAD_E_STATE;
+-            RAD_ERR("CPU image context could not initialize: %s",e.what());return RAD_OK;
+-        }
+-    }
+-    auto& v=*vision_;
+-    for(auto& item:items)if(!item->encoded) {
+-        try {v.waiting.push_back(item);}
+-        catch(const std::exception& e){item->stats->status=RAD_E_NOMEM;RAD_ERR("CPU image queue: %s",e.what());}
+-    }
+-    if(v.work.valid()) {
+-        if(!sched_.media_needed(v.source.get()))v.cancel=true;
+-        if(v.work.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return RAD_OK;
+-        const int rc=v.work.get();
+-        if(!v.cancel && sched_.media_needed(v.source.get())) {
+-            if(rc<0)v.source->stats->status=rc;
+-            else {v.source->stats->phase=3;v.cache.put(*v.result);v.source->embd=std::move(v.result->embd);v.source->encoded=true;std::vector<uint16_t>().swap(v.source->pixels);}
+-        }
+-        v.source.reset();v.result.reset();
+-    }
+-    while(!v.waiting.empty()) {
+-        auto item=std::move(v.waiting.front());v.waiting.pop_front();
+-        if(item->encoded || !sched_.media_needed(item.get()))continue;
+-        if(v.cache.get(*item)) {item->stats->queued_ns=mm::vision_now_ns()-item->queued_at_ns;std::vector<uint16_t>().swap(item->pixels);continue;}
+-        item->stats->cache_misses=1;
+-        try {
+-            v.source=item;v.result=std::make_shared<mm::Item>(*item);v.cancel=false;
+-            v.work=std::async(std::launch::async,[&v]{return encode_cpu_item(v);});break;
+-        } catch(const std::exception& e) {
+-            item->stats->status=RAD_E_NOMEM;v.source.reset();v.result.reset();
+-            RAD_ERR("CPU image worker could not start: %s",e.what());
+-        }
+-    }
+-    return RAD_OK;
+-}
+-
+ int Engine::run_encodes() {
+     std::vector<std::shared_ptr<mm::Item>> items;
+     sched_.take_encodes(&items);
+-    if(cfg_.vision_cpu && observer_)return run_cpu_encodes(std::move(items));
+     if (items.empty()) return RAD_OK;
+-    if(!vision_)try {vision_=std::make_shared<VisionPipeline>(mm::vision_cache_bytes());}
+-        catch(const std::exception& e){RAD_WARN("optional image cache disabled: %s",e.what());}
+-    for(auto& item:items) if(!item->encoded) {
+-        if(vision_ && vision_->cache.get(*item))std::vector<uint16_t>().swap(item->pixels);
+-        else item->stats->cache_misses=1;
+-    }
+     const auto t0 = std::chrono::steady_clock::now();
+ 
+     /* Diagnostic: RADIANCE_DEBUG_MM_DUMP=<dir> writes each item's patches (`.pix.bf16`, processor
+diff --git a/core/engine_server.cpp b/core/engine_server.cpp
+index d5aa0a6..c992cc5 100644
+--- a/core/engine_server.cpp
++++ b/core/engine_server.cpp
+@@ -561,6 +561,11 @@ int Engine::run_server() {
+     o.max_stops       = cfg_.max_stop_strings;
+     o.max_stop_bytes  = cfg_.max_stop_bytes;
+     o.default_template_kwargs = cfg_.chat_template_kwargs;
++    o.capture_query_span = bool(observer_);
++    o.capture_history_boundary = observer_ && observer_->retain_history_boundary();
++    if (observer_) o.validate_request = [this](const Request& request) {
++        return observer_->validate_request(request);
++    };
+     o.reasoning_format = cfg_.reasoning_format;
+     o.n_threads       = server::idle_workers(cfg_.http_threads);
+     if (cfg_.http_threads <= 0)
+diff --git a/core/fleet/fleet.cpp b/core/fleet/fleet.cpp
+index 1225fca..6527e36 100644
+--- a/core/fleet/fleet.cpp
++++ b/core/fleet/fleet.cpp
+@@ -34,12 +34,11 @@
+ #include <future>
+ #include <map>
+ #include <memory>
+-#include "platform/thread.h"
++#include <pthread.h>
+ #include <mutex>
+ #include <optional>
+ #include <thread>
+ 
+-#ifndef _WIN32
+ #include <sys/statvfs.h>
+ #include <unistd.h>
+ #ifdef __GLIBC__
+@@ -364,10 +363,6 @@ namespace {
+  * whatever the budget says: pinned pages cannot be reclaimed, and a host out of them stops
+  * responding. */
+ int64_t host_available() {
+-#ifdef _WIN32
+-    MEMORYSTATUSEX m{}; m.dwLength=sizeof m;
+-    return GlobalMemoryStatusEx(&m) ? (int64_t)m.ullAvailPhys : 0;
+-#else
+     long long kb = -1;
+ #if defined(_WIN32)
+     kb = sysconf(_SC_AVPHYS_PAGES) * 4;
+@@ -379,7 +374,6 @@ int64_t host_available() {
+         std::fclose(f);
+     }
+     return std::min(kb < 0 ? INT64_MAX : (int64_t)kb * 1024, cgroup_least_room());
+-#endif
+ }
+ constexpr int64_t kHostFloor = (int64_t)8 << 30;
+ /* Host room a fill from the drive leaves for the next load's pools and staging. */
+@@ -680,6 +674,7 @@ private:
+     /* The configuration, read and replaced by the scheduler thread (and the load workers it joins
+      * before a reload swaps it). Other threads read only `view_` and `op_`. */
+     FleetConfig       fc_;
++    ObserverFactory   observer_factory_;
+     /* What the HTTP threads read of fc_. `op_` never changes (reload refuses a server: change), so
+      * the per-request operator rule reads it without a lock; `view_` changes on reload. */
+     struct OperatorView {
+@@ -744,8 +739,9 @@ private:
+     std::vector<Reservation>            reserved_;   /* under mu_ */
+ };
+ 
+-Fleet::Fleet(FleetConfig fc)
++Fleet::Fleet(FleetConfig fc, ObserverFactory observer_factory)
+     : fc_(std::move(fc)),
++      observer_factory_(std::move(observer_factory)),
+       op_{ fc_.models.front().cfg.host, fc_.models.front().cfg.api_key,
+            fc_.models.front().cfg.allow_hosts, fc_.models.front().cfg.keyless_remote_access },
+       caps_cache_(fc_.capabilities_cache),
+@@ -783,7 +779,6 @@ Fleet::Fleet(FleetConfig fc)
+          * MemAvailable free whatever the budget says. In a memory cgroup with less room than the
+          * host has (a container's --memory), three quarters of that room. */
+         const int64_t host = pages > 0 && page > 0 ? (int64_t)pages * page : 0;
+-#endif
+         host_budget_ = std::min(host, cgroup_least_room()) / 4 * 3;
+     }
+ }
+@@ -1594,12 +1589,12 @@ int Fleet::passing_on(const Model& m, const std::map<int, int64_t>& need) {
+     for (size_t i = 0; i < models_.size(); ++i) act[i] = front_.activity(models_[i]->entry.name);
+     std::lock_guard<std::mutex> lk(mu_);
+     /* A model with no cards yet is loading and may land on any. */
+-    auto shares_cards = [&](const std::vector<int>& cards) {
++    auto near = [&](const std::vector<int>& cards) {
+         return cards.empty() || touches(cards, need);
+     };
+     bool waiters = false;
+     for (auto& o : models_) {
+-        if (o.get() == &m || o->op.load() == kIdle || o->starting.load() || !shares_cards(o->cards)) continue;
++        if (o.get() == &m || o->op.load() == kIdle || o->starting.load() || !near(o->cards)) continue;
+         if (o->waiting.load()) waiters = true;
+         else return 2;
+     }
+@@ -1607,7 +1602,7 @@ int Fleet::passing_on(const Model& m, const std::map<int, int64_t>& need) {
+         if (models_[i].get() != &m && near(models_[i]->cards) && swap_held(*models_[i], act[i], &m, now))
+             return 2;
+     for (const Reservation& r : reserved_)
+-        if (r.m != &m && r.claim > 0 && !r.m->starting.load() && shares_cards(r.cards)) return 2;
++        if (r.m != &m && r.claim > 0 && !r.m->starting.load() && near(r.cards)) return 2;
+     return waiters ? 1 : 0;
+ }
+ 
+@@ -3654,7 +3649,7 @@ void Fleet::history_loop() {
+     /* At the ordinary priority, although about a millisecond of work a second would not be missed
+      * at the lowest: a sample holds the front's lock for an instant, and a thread the kernel may
+      * leave waiting for a core while it holds that lock would hold up every request's admission. */
+-    (void)platform::set_thread_name("rad-history");
++    (void)pthread_setname_np(pthread_self(), "rad-history");
+     using clock = std::chrono::steady_clock;
+     auto next_row = clock::now();
+     std::set<std::string> open;   /* the models that had a row since they last opened */
+@@ -4196,11 +4191,6 @@ int Fleet::run() {
+             }
+         }
+     }
+-#ifdef _WIN32
+-    // The Windows CRT resets a handled signal to the default disposition.
+-    std::signal(SIGINT, on_stop);
+-    std::signal(SIGTERM, on_stop);
+-#else
+     struct sigaction sa {};
+     sa.sa_handler = on_stop;
+     sigemptyset(&sa.sa_mask);
+@@ -4211,7 +4201,6 @@ int Fleet::run() {
+     sh.sa_handler = on_hup;
+     sigemptyset(&sh.sa_mask);
+     sigaction(SIGHUP, &sh, nullptr);
+-#endif
+ 
+     /* Several models share the log: each line carries the model it is about. */
+     if (fc_.models.size() > 1) log_model_tags(true);
+diff --git a/core/format/radfile.cpp b/core/format/radfile.cpp
+index e7d7e71..47d7825 100644
+--- a/core/format/radfile.cpp
++++ b/core/format/radfile.cpp
+@@ -10,17 +10,13 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+-#include <fcntl.h>
+-#ifdef _WIN32
+-#include "../platform/windows_fd.h"
+-#else
+ #include <dirent.h>
++#include <fcntl.h>
+ #include <sys/mman.h>
+ #include <sys/stat.h>
+ #include <sys/sysmacros.h>
+ #include <sys/types.h>
+ #include <unistd.h>
+-#endif
+ 
+ #if defined(__linux__)
+ #include <sys/syscall.h>
+@@ -39,21 +35,20 @@ std::string rad_unit_name(int32_t layer, int32_t expert) {
+ RadFile::~RadFile() { close(); }
+ 
+ void RadFile::close() {
+-    view_.close();
+-    file_.close();
+-    base_ = nullptr; size_ = 0;
++    if (base_) ::munmap(base_, (size_t)size_);
++    if (fd_ >= 0) ::close(fd_);
++    base_ = nullptr; size_ = 0; fd_ = -1;
+     hdr_ = nullptr; meta_ = nullptr; dir_ = nullptr; planes_ = nullptr; encs_ = nullptr;
+     prof_ = nullptr;
+     vocab_ = VocabSection{};
+     aux_vocab_ = VocabSection{};
+     groups_.clear();
+-    keep_.clear();
+     by_name_.clear();
+     path_.clear();
+ }
+ 
+ int RadFile::read_at(void* dst, int64_t bytes, int64_t off) const {
+-    if (!file_.valid()) { RAD_ERR("read_at on a closed container"); return RAD_E_STATE; }
++    if (fd_ < 0) { RAD_ERR("read_at on a closed container"); return RAD_E_STATE; }
+     if (off < 0 || bytes < 0 || off > size_ || bytes > size_ - off) {
+         RAD_ERR("read_at [%lld, %lld) is outside the %lld-byte container",
+                 (long long)off, (long long)(off + bytes), (long long)size_);
+@@ -61,7 +56,7 @@ int RadFile::read_at(void* dst, int64_t bytes, int64_t off) const {
+     }
+     uint8_t* p = (uint8_t*)dst;
+     while (bytes > 0) {
+-        const int64_t got = file_.read_at(p, bytes, off);
++        const ssize_t got = ::pread(fd_, p, (size_t)bytes, (off_t)off);
+         if (got < 0) {
+             if (errno == EINTR) continue;
+             RAD_ERR("%s: pread at %lld: %s", path_.c_str(), (long long)off, std::strerror(errno));
+@@ -134,8 +129,6 @@ int64_t RadFile::keep_cached(const void* p, int64_t n) {
+ }
+ 
+ void RadFile::drop_blob_cache() const {
+-#ifndef _WIN32
+-    const int fd_ = static_cast<int>(file_.native_handle());
+     if (!base_ || !hdr_ || fd_ < 0) return;
+     const int64_t tables = (int64_t)hdr_->data_off < size_ ? (int64_t)hdr_->data_off : size_;
+     if (tables >= size_) return;
+@@ -145,17 +138,13 @@ void RadFile::drop_blob_cache() const {
+         ::madvise(base_ + r.first, (size_t)r.second, MADV_DONTNEED);
+         ::posix_fadvise(fd_, (off_t)r.first, (off_t)r.second, POSIX_FADV_DONTNEED);
+     }
+-#endif
+ }
+ 
+ /* Advisory, with no madvise: the load reads with pread and never maps these pages. The one region
+  * read through the mapping (a Tier::Mapped table) is never passed here. */
+ void RadFile::drop_range(int64_t off, int64_t bytes) const {
+-#ifndef _WIN32
+-    const int fd_ = static_cast<int>(file_.native_handle());
+     if (fd_ < 0 || bytes <= 0) return;
+     ::posix_fadvise(fd_, (off_t)off, (off_t)bytes, POSIX_FADV_DONTNEED);
+-#endif
+ }
+ 
+ int RadFile::open(const char* path) {
+@@ -163,11 +152,12 @@ int RadFile::open(const char* path) {
+     if (!path || !*path) return RAD_E_INVAL;
+     path_ = path;
+ 
+-    std::string error;
+-    if (!file_.open(path, platform::File::Read, &error)) {
+-        RAD_ERR("%s: %s", path, error.c_str()); return RAD_E_IO;
+-    }
+-    size_ = file_.size();
++    fd_ = ::open(path, O_RDONLY | O_CLOEXEC);
++    if (fd_ < 0) { RAD_ERR("%s: %s", path, std::strerror(errno)); return RAD_E_IO; }
++
++    struct stat st{};
++    if (::fstat(fd_, &st) != 0) { RAD_ERR("%s: %s", path, std::strerror(errno)); close(); return RAD_E_IO; }
++    size_ = (int64_t)st.st_size;
+     if (size_ < (int64_t)sizeof(RadFileHeader)) {
+         RAD_ERR("%s: %lld bytes is shorter than a .rad header (%zu)", path,
+                 (long long)size_, sizeof(RadFileHeader));
+@@ -175,8 +165,9 @@ int RadFile::open(const char* path) {
+         return RAD_E_FORMAT;
+     }
+ 
+-    if (!view_.open(file_, 0, size_)) { RAD_ERR("%s: mapping failed", path); close(); return RAD_E_IO; }
+-    base_ = const_cast<uint8_t*>(view_.data());
++    void* m = ::mmap(nullptr, (size_t)size_, PROT_READ, MAP_PRIVATE, fd_, 0);
++    if (m == MAP_FAILED) { RAD_ERR("%s: mmap: %s", path, std::strerror(errno)); close(); return RAD_E_IO; }
++    base_ = (uint8_t*)m;
+ 
+     int s = validate();
+     if (s < 0) { close(); return s; }
+@@ -187,7 +178,6 @@ int RadFile::open(const char* path) {
+      * MADV_SEQUENTIAL drops pages behind the pointer, which hurts when several cursors read
+      * different regions. Tier::Mapped weights later advise their own range MADV_RANDOM
+      * (engine_bringup.cpp), which wins for that sub-range. */
+-#ifndef _WIN32
+     const int64_t tables = (int64_t)hdr_->data_off < size_ ? (int64_t)hdr_->data_off : size_;
+     ::madvise(base_, (size_t)tables, MADV_WILLNEED);
+     /* A container extended in place (RadWriter::begin_append) keeps its tables past the blob. */
+@@ -195,7 +185,6 @@ int RadFile::open(const char* path) {
+     if ((int64_t)hdr_->str_off >= blob_end && blob_end < size_)
+         ::madvise(base_ + (blob_end & ~(int64_t)(RAD_ALIGN_UNIT - 1)),
+                   (size_t)(size_ - (blob_end & ~(int64_t)(RAD_ALIGN_UNIT - 1))), MADV_WILLNEED);
+-#endif
+     s = index_experts();
+     if (s < 0) { close(); return s; }
+ 
+@@ -919,14 +908,7 @@ static std::vector<long long> other_users(dev_t dev, ino_t ino) {
+     return who;
+ }
+ 
+-#endif
+ int RadWriter::begin_append(const char* path, const RadFile& old) {
+-#ifdef _WIN32
+-    // Never silently skip the Linux cross-process safety check. New-container
+-    // conversion works; in-place mutation requires a separately qualified lock.
+-    RAD_ERR("in-place container append is not supported on native Windows yet");
+-    return RAD_E_UNSUPPORTED;
+-#else
+     if (began_) return RAD_E_STATE;
+     if (!path || !*path || !old.is_open()) return RAD_E_INVAL;
+     path_ = path;
+@@ -974,7 +956,6 @@ int RadWriter::begin_append(const char* path, const RadFile& old) {
+     append_ = true;
+     began_  = true;
+     return RAD_OK;
+-#endif
+ }
+ 
+ int64_t RadWriter::add_existing(const Weight& w, const RadFile& old, const RadFileEntry& e) {
+@@ -1242,7 +1223,7 @@ int RadWriter::write_plane(int64_t idx, int k, int64_t off, const void* data, in
+     const uint8_t* q = (const uint8_t*)data;
+     int64_t at = spill_base_ + (int64_t)p.offset + off, n = bytes;
+     while (n > 0) {
+-        const ssize_t w = ::pwrite(fd_spill_, q, (size_t)n, at);
++        const ssize_t w = ::pwrite(fd_spill_, q, (size_t)n, (off_t)at);
+         if (w < 0) {
+             if (errno == EINTR) continue;
+             RAD_ERR("%s: %s", append_ ? path_.c_str() : spill_path_.c_str(), std::strerror(errno));
+@@ -1331,8 +1312,8 @@ int RadWriter::set_vocab_section(const void* blob, int64_t bytes) {
+ static int write_all(int fd, const void* p, int64_t n) {
+     const uint8_t* q = (const uint8_t*)p;
+     while (n > 0) {
+-        ssize_t w = ::write(fd, q, (unsigned)std::min<int64_t>(n, 1ll << 30));
+-        if (w <= 0) { if (w < 0 && errno == EINTR) continue; return RAD_E_IO; }
++        ssize_t w = ::write(fd, q, (size_t)n);
++        if (w < 0) { if (errno == EINTR) continue; return RAD_E_IO; }
+         q += w; n -= w;
+     }
+     return RAD_OK;
+@@ -1341,8 +1322,8 @@ static int write_all(int fd, const void* p, int64_t n) {
+ static int pwrite_all(int fd, const void* p, int64_t n, int64_t at) {
+     const uint8_t* q = (const uint8_t*)p;
+     while (n > 0) {
+-        ssize_t w = ::pwrite(fd, q, (size_t)n, at);
+-        if (w <= 0) { if (w < 0 && errno == EINTR) continue; return RAD_E_IO; }
++        ssize_t w = ::pwrite(fd, q, (size_t)n, (off_t)at);
++        if (w < 0) { if (errno == EINTR) continue; return RAD_E_IO; }
+         q += w; n -= w; at += w;
+     }
+     return RAD_OK;
+@@ -1480,7 +1461,7 @@ int RadWriter::finish() {
+      * blob's tail may be unwritten alignment. A failure of either leaves a file that is short or
+      * not durable, so it fails the write rather than report a container that is not there. */
+     if (sealed_) {
+-        if (::ftruncate(fd_out_, (int64_t)h.file_bytes) != 0 || ::fsync(fd_out_) != 0) {
++        if (::ftruncate(fd_out_, (off_t)h.file_bytes) != 0 || ::fsync(fd_out_) != 0) {
+             RAD_ERR("%s: %s", path_.c_str(), std::strerror(errno));
+             abort();
+             return RAD_E_IO;
+@@ -1530,7 +1511,7 @@ int RadWriter::finish() {
+     }
+ #endif
+     if (left > 0) {
+-        if (::lseek(fd_spill_, done, SEEK_SET) < 0) {
++        if (::lseek(fd_spill_, (off_t)done, SEEK_SET) < 0) {
+             RAD_ERR("%s: %s", spill_path_.c_str(), std::strerror(errno)); abort(); return RAD_E_IO;
+         }
+         std::vector<uint8_t> buf(1 << 20);
+@@ -1599,7 +1580,7 @@ int RadWriter::finish_append() {
+         put(aux_vocab_blob_.data(), (int64_t)aux_vocab_blob_.size(),
+             h.aux_vocab_off);
+     put(prof_.data(), (int64_t)(prof_.size() * sizeof(RadFileProfile)), h.prof_off);
+-    if (st >= 0 && ::ftruncate(fd_out_, (int64_t)off) != 0) st = RAD_E_IO;
++    if (st >= 0 && ::ftruncate(fd_out_, (off_t)off) != 0) st = RAD_E_IO;
+     /* Make everything durable before the new header names it. */
+     if (st >= 0 && ::fsync(fd_out_) != 0) st = RAD_E_IO;
+     if (st < 0) { RAD_ERR("%s: %s", path_.c_str(), std::strerror(errno)); abort(); return st; }
+diff --git a/core/format/radfile.h b/core/format/radfile.h
+index 365d2fd..72083cf 100644
+--- a/core/format/radfile.h
++++ b/core/format/radfile.h
+@@ -16,7 +16,6 @@
+  */
+ #pragma once
+ #include "../rad_internal.h"
+-#include "../platform/file.h"
+ 
+ #include <functional>
+ #include <string>
+@@ -176,8 +175,7 @@ private:
+     uint8_t*    base_ = nullptr;
+     int64_t     size_ = 0;
+     std::vector<std::pair<int64_t, int64_t>> keep_;   /* keep_cached: (blob offset, bytes) */
+-    platform::File file_;
+-    platform::FileView view_;
++    int         fd_   = -1;
+ 
+     const RadFileHeader*  hdr_  = nullptr;
+     const RadFileKV*      meta_ = nullptr;
+diff --git a/core/kld.cpp b/core/kld.cpp
+index ecbe196..a9b99ca 100644
+--- a/core/kld.cpp
++++ b/core/kld.cpp
+@@ -13,20 +13,13 @@
+ #include <cstring>
+ #include <ctime>
+ #include <fstream>
+-#ifdef _WIN32
+-#include <direct.h>
+-#endif
+ #include <limits>
+ #include <map>
+ #include <thread>
+ 
+ #include <fcntl.h>
+ #include <sys/stat.h>
+-#ifdef _WIN32
+-#include "platform/windows_fd.h"
+-#else
+ #include <unistd.h>
+-#endif
+ 
+ namespace rad {
+ 
+@@ -40,7 +33,7 @@ constexpr const char* kFormatTop = "radiance-kld-top-1";
+ bool pwrite_all(int fd, const void* p, size_t n, int64_t off) {
+     const auto* b = static_cast<const char*>(p);
+     while (n) {
+-        const ssize_t w = ::pwrite(fd, b, n, off);
++        const ssize_t w = ::pwrite(fd, b, n, (off_t)off);
+         if (w < 0 && errno == EINTR) continue;
+         if (w <= 0) return false;
+         b += w; n -= (size_t)w; off += w;
+@@ -51,7 +44,7 @@ bool pwrite_all(int fd, const void* p, size_t n, int64_t off) {
+ bool pread_all(int fd, void* p, size_t n, int64_t off) {
+     auto* b = static_cast<char*>(p);
+     while (n) {
+-        const ssize_t r = ::pread(fd, b, n, off);
++        const ssize_t r = ::pread(fd, b, n, (off_t)off);
+         if (r < 0 && errno == EINTR) continue;
+         if (r <= 0) return false;
+         b += r; n -= (size_t)r; off += r;
+@@ -60,7 +53,7 @@ bool pread_all(int fd, void* p, size_t n, int64_t off) {
+ }
+ 
+ bool write_file(const std::string& path, const void* p, size_t n) {
+-    const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
++    const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+     if (fd < 0) return false;
+     const bool ok = pwrite_all(fd, p, n, 0);
+     return ::close(fd) == 0 && ok;
+@@ -68,14 +61,14 @@ bool write_file(const std::string& path, const void* p, size_t n) {
+ 
+ /* A file of exactly `bytes`, sparse until its rows are written. */
+ int create_sized(const std::string& path, int64_t bytes) {
+-    const int fd = ::open(path.c_str(), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
++    const int fd = ::open(path.c_str(), O_RDWR | O_CREAT | O_TRUNC, 0644);
+     if (fd < 0) return -1;
+-    if (::ftruncate(fd, bytes) != 0) { ::close(fd); return -1; }
++    if (::ftruncate(fd, (off_t)bytes) != 0) { ::close(fd); return -1; }
+     return fd;
+ }
+ 
+ int open_sized(const std::string& path, int64_t bytes) {
+-    const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
++    const int fd = ::open(path.c_str(), O_RDONLY);
+     if (fd < 0) return -1;
+     struct stat st{};
+     if (::fstat(fd, &st) != 0 || (int64_t)st.st_size != bytes) { ::close(fd); return -2; }
+@@ -86,11 +79,7 @@ std::string now_iso() {
+     char buf[32];
+     const std::time_t t = std::time(nullptr);
+     std::tm tm{};
+-#ifdef _WIN32
+-    gmtime_s(&tm, &t);
+-#else
+     gmtime_r(&t, &tm);
+-#endif
+     std::strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%SZ", &tm);
+     return buf;
+ }
+@@ -365,11 +354,7 @@ int Kld::record_into(const std::string& dir, int64_t n_vocab, const std::string&
+     size_rows();
+     /* Never overwrite a reference; a directory without a manifest is an interrupted run and is
+      * reused. */
+-#ifdef _WIN32
+-    ::_mkdir(dir_.c_str());
+-#else
+     ::mkdir(dir_.c_str(), 0755);
+-#endif
+     struct stat st{};
+     if (::stat((dir_ + "/kld.json").c_str(), &st) == 0) {
+         RAD_ERR("kld: %s already holds a reference; record into a new directory", dir_.c_str());
+diff --git a/core/mm/processor.cpp b/core/mm/processor.cpp
+index 2e146c2..5481eaa 100644
+--- a/core/mm/processor.cpp
++++ b/core/mm/processor.cpp
+@@ -3004,15 +3004,9 @@ int Processor::image(const uint8_t* bytes, size_t n, int32_t image_tokens,
+         cap_area(f, max_pixels, &capped);
+         f = std::move(capped);
+     }
+-    const auto decoded = vision_now_ns();
+-    const int rc = cfg_.family == Family::Gemma4
+-        ? image_gemma4(f, image_tokens ? image_tokens : cfg_.image_soft_tokens, out, why)
+-        : image_from(f, out, why, mode);
+-    if (rc >= 0) {
+-        (*out)->stats->decode_ns = decoded-start;
+-        (*out)->stats->preprocess_ns = vision_now_ns()-decoded;
+-    }
+-    return rc;
++    if (cfg_.family == Family::Gemma4)
++        return image_gemma4(f, image_tokens ? image_tokens : cfg_.image_soft_tokens, out, why);
++    return image_from(f, out, why, mode);
+ }
+ 
+ namespace {
+diff --git a/core/mm/processor.h b/core/mm/processor.h
+index 31ba611..a4bee3d 100644
+--- a/core/mm/processor.h
++++ b/core/mm/processor.h
+@@ -25,7 +25,6 @@
+  */
+ #pragma once
+ #include "mm/media.h"
+-#include "mm/vision_stats.h"
+ 
+ #include <atomic>
+ #include <cstdint>
+@@ -301,8 +300,6 @@ struct AudioConfig {
+  * the encoder has run, its rows. Shared between the owning request and the engine thread that
+  * encodes it; the engine writes `embd` once and nothing reads it before then. */
+ struct Item {
+-    std::shared_ptr<VisionStats> stats = std::make_shared<VisionStats>();
+-    int64_t queued_at_ns = 0;
+     Kind    kind = Kind::Image;
+     int32_t grid_t = 0, grid_h = 0, grid_w = 0;   /* in patches; grid_t temporal groups */
+     int64_t n_patch = 0;
+diff --git a/core/plugin/loader.cpp b/core/plugin/loader.cpp
+index aac42f5..4ed5068 100644
+--- a/core/plugin/loader.cpp
++++ b/core/plugin/loader.cpp
+@@ -6,8 +6,9 @@
+ #include "../format/encoding.h"
+ #include "rad_abi_layout.h"
+ 
+-#include "../platform/module.h"
+-#include <filesystem>
++#include <dlfcn.h>
++#include <dirent.h>
++#include <sys/stat.h>
+ 
+ #include <algorithm>
+ #include <climits>
+@@ -23,7 +24,8 @@ namespace {
+  * standard C++ and works on every target here. The cast is isolated in one place. */
+ template <class Fn>
+ Fn dl_fn(void* h, const char* name) {
+-    return reinterpret_cast<Fn>(platform::module_symbol(h, name));
++    dlerror();
++    return reinterpret_cast<Fn>(dlsym(h, name));
+ }
+ 
+ /* What a plugin file ends in. */
+@@ -134,7 +136,7 @@ int Registry::stage_(const std::string& path, Staged* out) {
+     out->handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+     out->code_to = scan_ ? 0 : rad::dev_code_mark();
+     if (!out->handle) {
+-        err_("plugin '%s' failed to load: %s", path.c_str(), load_error.c_str());
++        err_("plugin '%s' failed to load: %s", path.c_str(), or_empty(dlerror()));
+         return RAD_E_IO;
+     }
+ 
+@@ -233,7 +235,7 @@ int Registry::stage_(const std::string& path, Staged* out) {
+ }
+ 
+ void Registry::unstage_(Staged& s) {
+-    platform::module_close(s.handle);
++    if (s.handle) dlclose(s.handle);
+     s.handle = nullptr;
+     s.info = nullptr;
+ }
+@@ -875,11 +877,9 @@ int Registry::load_dirs(const std::vector<std::string>& dirs,
+     std::vector<std::string> files, stems;
+     std::string where;
+     for (const std::string& dir : dirs) {
+-        std::error_code ec;
+-        std::filesystem::directory_iterator entries(std::filesystem::path(
+-            std::u8string(reinterpret_cast<const char8_t*>(dir.data()), dir.size())), ec);
+-        if (ec) {
+-            err_("plugin directory '%s': %s", dir.c_str(), ec.message().c_str());
++        DIR* d = opendir(dir.c_str());
++        if (!d) {
++            err_("plugin directory '%s': %s", dir.c_str(), std::strerror(errno));
+             return RAD_E_IO;
+         }
+         where += (where.empty() ? "" : ", ") + dir;
+@@ -894,7 +894,7 @@ int Registry::load_dirs(const std::vector<std::string>& dirs,
+             if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) continue;
+             here.push_back(path);
+         }
+-        if (ec) { err_("plugin directory '%s': %s", dir.c_str(), ec.message().c_str()); return RAD_E_IO; }
++        closedir(d);
+         std::sort(here.begin(), here.end());
+         for (const std::string& f : here) {
+             const std::string stem = stem_of(f);
+@@ -1116,7 +1116,7 @@ void Registry::close() {
+     for (auto it = set_->plugins.rbegin(); it != set_->plugins.rend(); ++it) {
+         if (it->freed) rad_dev_off_free(it->freed);
+         if (it->close) it->close();
+-        platform::module_close(it->handle);
++        if (it->handle) dlclose(it->handle);
+     }
+     set_->plugins.clear();
+     set_->plugin_idx.clear();
+diff --git a/core/rad_core.h b/core/rad_core.h
+index fb022b1..d8ab3a6 100644
+--- a/core/rad_core.h
++++ b/core/rad_core.h
+@@ -926,16 +926,6 @@ struct Request {
+      * quantum) and writes a checkpoint (Scheduler::plan_chunk), so following requests reuse the
+      * whole head. /v1/systemone sets it on the first of several questions over one state. */
+     int64_t              checkpoint_at = 0;
+-    /* Where this prompt's rendered chat history ends, in prompt tokens: the template's generation
+-     * prompt (the assistant prefix, and whatever a template puts before it, such as a reasoning
+-     * effort block) follows it. 0 when unknown. The next turn of the conversation renders the same
+-     * history and replaces the generation prompt with the reply, so it diverges from this prompt
+-     * exactly here. Under --prefix-resume nearest the scheduler snapshots the linear state here
+-     * (rounded down to its quantum) in place of the prompt's tail snapshot, which lies past that
+-     * point (Scheduler::plan_chunk). Set by the server for a chat request
+-     * (oai.cpp chat_history_end). */
+-    int64_t              history_end = 0;
+-
+     /* Non-null: read the raw logits at these ids at the prompt's last position (TokenScores).
+      * The request still samples the one token max_tokens allows; the caller discards it. */
+     std::shared_ptr<TokenScores> token_scores;
+diff --git a/core/runtime/ctx.cpp b/core/runtime/ctx.cpp
+index 9c0b79d..57f12d9 100644
+--- a/core/runtime/ctx.cpp
++++ b/core/runtime/ctx.cpp
+@@ -1546,6 +1546,13 @@ int Ctx::play_pass(PassTape& t) {
+                 }
+             }
+             break;
++        case kTapeObserver: {
++            const auto& o = t.observers[(size_t)st.a];
++            lane_ = st.lane;
++            rc = kv_observe_live(o.layer, o.group, o.head_dim, o.anchor, o.q, o.k, o.attention);
++            lane_ = l0;
++            break;
++        }
+         case kTapeKvStage:
+         case kTapeKvStageAfter:
+             rc = flush_play();
+diff --git a/core/runtime/ctx.h b/core/runtime/ctx.h
+index 5ade136..e085654 100644
+--- a/core/runtime/ctx.h
++++ b/core/runtime/ctx.h
+@@ -651,7 +651,8 @@ private:
+     enum TapeKind : uint8_t { kTapePlay = 0, kTapeTable = 1, kTapeHost = 2, kTapeRoute = 3,
+                               kTapeXp = 4, kTapeXpMark = 5, kTapeXpStep = 6,
+                               kTapeKvStage = 7, kTapeKvStageAfter = 8,
+-                              kTapeCtTable = 9 };   /* the CPU tail's early refresh (cputail.cpp) */
++                              kTapeCtTable = 9,        /* the CPU tail's early refresh (cputail.cpp) */
++                              kTapeObserver = 10 };   /* KVMem live observer callback */
+     /* A prefetch call (Ctx::xp_predict), run again where the pass made it. */
+     struct TapeXp {
+         RadPrefetchNext next{};
+diff --git a/core/sched/scheduler.cpp b/core/sched/scheduler.cpp
+index 0d70d1c..d2b3c23 100644
+--- a/core/sched/scheduler.cpp
++++ b/core/sched/scheduler.cpp
+@@ -3325,11 +3325,6 @@ const RadBatch* Scheduler::step(int* status) {
+             /* ITS MEDIA FIRST. A request whose items are not encoded keeps its place and the one
+              * behind it is asked, exactly as for a context still being read off disk; the engine
+              * runs the encoder before the next step (encodes_pending). */
+-            if(s.req->media) {
+-                int error=0;
+-                for(const auto& p:s.req->media->items)if(p.item->stats->status.load()<0)error=p.item->stats->status.load();
+-                if(error<0){close_request(s,ReqState::Failed,"image_encode",false,true,error,"image encoder failed");continue;}
+-            }
+             if (s.req->media && !media_ready(s)) { ++at; continue; }
+             /* Leave one share for the next queued request when there is one and a slot for it
+              * (busy_cap). Embed inputs are whole-or-nothing, so a share could only turn their
+@@ -3690,7 +3685,6 @@ bool Scheduler::media_ready(SchedReq& s) {
+         ready = false;
+         if (!it.queued) {
+             it.queued = true;
+-            it.queued_at_ns = mm::vision_now_ns();it.stats->phase=1;
+             enc_want_.push_back(p.item);
+         }
+     }
+diff --git a/core/server/oai.cpp b/core/server/oai.cpp
+index 37d8aa3..17db181 100644
+--- a/core/server/oai.cpp
++++ b/core/server/oai.cpp
+@@ -22,6 +22,7 @@
+ #include <cstring>
+ #include <ctime>
+ #include <limits>
++#include <map>
+ #include <random>
+ #include <set>
+ #include <type_traits>
+@@ -2234,6 +2235,63 @@ int64_t chat_history_end(const ITokenizer& tok, const std::string& rendered,
+     return end;
+ }
+ 
++// KVMem generated-history identities. rad::json preserves insertion order, so
++// sort object keys before hashing a transcript.
++static std::string history_json(const json& value) {
++    if (value.is_object()) {
++        std::map<std::string, std::string> fields;
++        for (auto it = value.begin(); it != value.end(); ++it) fields[it.key()] = history_json(*it);
++        std::string result = "{";
++        for (const auto& field : fields) {
++            if (result.size() > 1) result += ",";
++            result += json(field.first).dump() + ":" + field.second;
++        }
++        return result + "}";
++    }
++    if (value.is_array()) {
++        std::string result = "[";
++        for (const auto& item : value) {
++            if (result.size() > 1) result += ",";
++            result += history_json(item);
++        }
++        return result + "]";
++    }
++    return value.dump();
++}
++
++static std::string history_message(json msg,
++                                   const std::vector<std::string>* media_identities = nullptr,
++                                   size_t* next_media = nullptr) {
++    if (msg.contains("reasoning") && msg["reasoning"].is_string()) {
++        if (!msg.contains("reasoning_content")) msg["reasoning_content"] = msg.at("reasoning").get<std::string>();
++        if (msg.at("reasoning_content") == msg.at("reasoning")) msg.erase("reasoning");
++    }
++    auto c = msg.find("content");
++    if (c != msg.end() && c->is_array()) {
++        if (media_identities && next_media) {
++            for (auto& part : *c) {
++                if (part.is_object() && str_or(part, "type") == "media_marker") {
++                    if (*next_media < media_identities->size()) {
++                        part["kvmem_media_id"] = (*media_identities)[*next_media];
++                    }
++                    ++(*next_media);
++                }
++            }
++        }
++        if (c->size() == 1) {
++            const auto& first = (*c)[0];
++            if (first.is_object() && first.size() == 2 && str_or(first,"type") == "text" &&
++                    first.contains("text") && first.at("text").is_string()) {
++                const std::string value = first.at("text").get<std::string>();
++                *c = value;
++            }
++        }
++    }
++    if (msg.contains("tool_calls") && (!msg.contains("content") || msg.at("content").is_null()))
++        msg["content"] = "";
++    return history_json(msg) + "\n";
++}
++
+ int parse_chat_request(const std::string& body, const OaiDeps& d, const OaiLimits& lim,
+                        OaiRequest* out, ApiError* err) {
+     json b;
+diff --git a/core/server/oai.h b/core/server/oai.h
+index dc5ef27..f930e60 100644
+--- a/core/server/oai.h
++++ b/core/server/oai.h
+@@ -81,9 +81,6 @@ struct PromptInput {
+     std::string          text;    /* the rendered prompt; needed for `echo` and for the logs */
+     /* The media parts, processed and placed; null for a text prompt (Request::media). */
+     std::shared_ptr<mm::PromptMedia> media;
+-    /* Where the rendered chat history ends in `tokens`, before the template's generation prompt
+-     * (Request::history_end); 0 when unknown or not a chat prompt. */
+-    int64_t              history_end = 0;
+ };
+ 
+ struct OaiRequest {
+@@ -371,6 +368,7 @@ struct OaiDeps {
+     IMultimodal*      mm = nullptr;
+     IEmbedder*        embed = nullptr;
+     DocReader*        docs = nullptr;   /* file parts; null refuses them */
++    std::shared_ptr<kvmem::GeneratedHistory> generated_history;
+ };
+ 
+ void publish_generated_history(const OaiDeps&, const OaiRequest&, const ParsedMessage&,
+diff --git a/core/server/server.cpp b/core/server/server.cpp
+index d5a958b..989c447 100644
+--- a/core/server/server.cpp
++++ b/core/server/server.cpp
+@@ -1199,14 +1199,6 @@ TimingsOut Server::timings_of(const Sink* const* sinks, size_t n, int64_t receiv
+     std::unordered_set<const mm::Item*> measured_media;
+     for (size_t i = 0; i < n; ++i) {
+         const Sink& s = *sinks[i];
+-        if(s.media) for(const auto& placed:s.media->items) {
+-            if(!measured_media.insert(placed.item.get()).second)continue;
+-            const auto& item=*placed.item;const auto& v=*item.stats;
+-            t.image_decode_ns+=v.decode_ns.load();t.image_preprocess_ns+=v.preprocess_ns.load();
+-            t.image_queue_ns+=v.queued_ns.load();t.image_encode_ns+=v.encode_ns.load();
+-            t.image_cache_hits+=v.cache_hits.load();t.image_cache_misses+=v.cache_misses.load();
+-            t.image_tokens+=item.n_rows();
+-        }
+         const int64_t produced = s.n_produced();
+         t.predicted_n      += produced;
+         t.draft_n          += s.n_drafted();
+diff --git a/core/server/server.h b/core/server/server.h
+index 46c1f73..94b9be0 100644
+--- a/core/server/server.h
++++ b/core/server/server.h
+@@ -146,6 +146,7 @@ struct Deps {
+         std::function<HandoffCounters()> stats;
+     };
+     Handoff handoff;
++    std::function<std::string()> integration_monitor;
+ };
+ 
+ struct ServerOptions {
+diff --git a/core/text/gguf.cpp b/core/text/gguf.cpp
+index 9c5ea29..8c3f192 100644
+--- a/core/text/gguf.cpp
++++ b/core/text/gguf.cpp
+@@ -4,6 +4,10 @@
+ #include <cerrno>
+ #include <cstdint>
+ #include <cstring>
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
+ 
+ namespace rad {
+ 
+@@ -175,19 +179,22 @@ int GgufFile::open(const char* path) {
+     close();
+     path_ = path ? path : "";
+ 
+-    platform::File file;
+-    std::string error;
+-    if (!file.open(path_, platform::File::Read, &error)) {
+-        RAD_ERR("gguf: open %s: %s", path_.c_str(), error.c_str());
++    int fd = ::open(path_.c_str(), O_RDONLY);
++    if (fd < 0) {
++        RAD_ERR("gguf: open %s: %s", path_.c_str(), std::strerror(errno));
+         return RAD_E_IO;
+     }
+-    const int64_t bytes = file.size();
+-    if (bytes <= 0) {
+-        RAD_ERR("gguf: invalid file size: %s", path_.c_str());
++    struct stat st{};
++    if (::fstat(fd, &st) != 0 || st.st_size <= 0) {
++        ::close(fd);
++        RAD_ERR("gguf: stat %s: %s", path_.c_str(), std::strerror(errno));
+         return RAD_E_IO;
+     }
+-    if (!view_.open(file, 0, bytes)) {
+-        RAD_ERR("gguf: map %s (%lld bytes) failed", path_.c_str(), (long long)bytes);
++    void* m = ::mmap(nullptr, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
++    ::close(fd);          /* the mapping keeps its own reference; the fd is not needed */
++    if (m == MAP_FAILED) {
++        RAD_ERR("gguf: mmap %s (%lld bytes): %s", path_.c_str(),
++                (long long)st.st_size, std::strerror(errno));
+         return RAD_E_IO;
+     }
+     base_ = static_cast<const uint8_t*>(m);
+diff --git a/core/text/gguf.h b/core/text/gguf.h
+index bcf4f4e..559d1e6 100644
+--- a/core/text/gguf.h
++++ b/core/text/gguf.h
+@@ -14,7 +14,6 @@
+  */
+ #pragma once
+ #include "rad_internal.h"
+-#include "../platform/file.h"
+ 
+ #include <string>
+ #include <string_view>
+diff --git a/core/util/stallwatch.cpp b/core/util/stallwatch.cpp
+index 93750ef..e1d1ec0 100644
+--- a/core/util/stallwatch.cpp
++++ b/core/util/stallwatch.cpp
+@@ -11,24 +11,17 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+-
++#include <dirent.h>
++#include <execinfo.h>
+ #include <fstream>
+ #include <mutex>
+ #include <sstream>
+-#include <thread>
+-#ifdef _WIN32
+-#define NOMINMAX
+-#include <windows.h>
+-#else
+-#include <dirent.h>
+-#include <execinfo.h>
+ #include <sys/syscall.h>
++#include <thread>
+ #include <unistd.h>
+-#endif
+ #include <vector>
+ 
+ namespace rad {
+-#ifndef _WIN32
+ 
+ namespace {
+ 
+@@ -246,13 +239,11 @@ std::string stall_describe_thread(pid_t tid, bool stack) {
+     return s;
+ }
+ 
+-#endif
+-
+ struct StallWatch::Impl {
+     std::string             phase;
+     uint64_t                quiet_ns = 0;
+     uint64_t                poll_ns = 0;
+-    unsigned long           holder = 0;
++    pid_t                   holder = 0;
+     std::mutex              mu;
+     std::condition_variable cv;
+     bool                    stop = false;
+@@ -280,7 +271,6 @@ struct StallWatch::Impl {
+                  "the %s is %s%s\n  A report of a %s that stops here should include these lines.",
+                  phase.c_str(), (double)silent_ns / 1e9, phase.c_str(),
+                  stall_describe_thread(holder, true).c_str(), others.c_str(), phase.c_str());
+-#endif
+     }
+ 
+     void run(const std::atomic<uint64_t>& beat) {
+@@ -311,7 +301,6 @@ StallWatch::StallWatch(const char* phase, uint64_t quiet_ms) : p_(std::make_uniq
+                                                                     p_->quiet_ns / 4));
+     p_->holder = self_tid();
+     install_stack_handler();
+-#endif
+     p_->th = std::thread([this] { p_->run(beat_); });
+ }
+ 
+diff --git a/core/util/stallwatch.h b/core/util/stallwatch.h
+index cbd5b91..1742bc5 100644
+--- a/core/util/stallwatch.h
++++ b/core/util/stallwatch.h
+@@ -26,9 +26,7 @@
+ #include <cstdint>
+ #include <memory>
+ #include <string>
+-#ifndef _WIN32
+ #include <sys/types.h>
+-#endif
+ 
+ namespace rad {
+ 
+@@ -52,7 +50,6 @@ private:
+ 
+ /* What thread `tid` of this process is doing, as the report words it: state, wait channel, system
+  * call. With `stack`, a thread waiting in user space is also asked for its frames. */
+-#ifndef _WIN32
+ std::string stall_describe_thread(pid_t tid, bool stack);
+ 
+ /* One line of /proc/<pid>/task/<tid>/syscall in words: "running", "not in a system call", or the
+@@ -62,6 +59,5 @@ std::string stall_decode_syscall(const std::string& line);
+ /* `addr` as the module that maps it and its offset from the module's load base, "libfoo.so+0x1a2b":
+  * the number addr2line takes for that module. */
+ std::string stall_module_offset(uintptr_t addr);
+-#endif
+ 
+ }  /* namespace rad */
+diff --git a/libgeneric/CMakeLists.txt b/libgeneric/CMakeLists.txt
+index 930409b..a192c35 100644
+--- a/libgeneric/CMakeLists.txt
++++ b/libgeneric/CMakeLists.txt
+@@ -79,6 +79,9 @@ set(GEN_SRC
+   ${CMAKE_CURRENT_SOURCE_DIR}/gen_vision_cold.hip
+ )
+ 
++# ROCm 10.1.0 ld.lld crashes in the machine scheduler for this unit at -O3 on gfx1101.
++set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/gen_ltx.hip PROPERTIES COMPILE_OPTIONS "-O1")
++
+ rad_add_plugin(libgeneric kernels
+   SOURCES     gen_rows.cpp gen_shapes.cpp gen_fuse.cpp gen_layout.cpp
+   HIP_SOURCES ${GEN_SRC}
+-- 
+2.55.0.windows.3
+

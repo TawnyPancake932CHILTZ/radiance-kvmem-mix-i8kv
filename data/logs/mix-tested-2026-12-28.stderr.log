@@ -1,0 +1,641 @@
+I device: native HIP runtime backend, 1 device(s) [0:gfx1101]
+I fleet: 1 model(s) on card(s) 0; queue-reserve 8 hardware queue(s) (328.00 MiB of a card, offload leaves 4) on card(s) 0; 1 load now, the rest on demand
+I model qwen4-35b-a3b-iq4r: loading on card(s) 0
+I model: qwen4exp  arch=qwen4exp  quant=bf16  40 layers  1048576 ctx
+I vocab: end-of-generation also on <|endoftext|>=248044 (a control token the container declares neither as eos nor eot; without this a turn ending on it runs on)
+I vocab: 248077 tokens, bos=-1 eos=248046
+I gbnf: vocabulary index built in 108 ms, 26.11 MiB
+I chained launches: off -- the device backend does not chain
+I control vectors: not loaded (no --control-vector); a request that asks for one is refused
+I sampler: 248320-token vocabulary (248320 this rank), 8 rows, 7760 mask words (30.31 KiB per row)
+I host-site execution: 10 of 1504 declared ops have no host kernel (gdn_conv_recurrent_update_had, moe_gemm_q, gated_had_quant_i8g, ngram_hint, qk_norm_rope_gate, qk_norm_rope_gate_kv_store, gate_had_quant_i8g, attn_paged_gate_had_quant, qkv_norm_rope_kv_store, add_rmsnorm). Their weights may still be tiered to host or SSD -- only the arithmetic is pinned to the device. --debug-graph lists the bands.
+I declare: 1504 ops, 42012 weights, 299 buffers, 9 KV groups
+I speculation: 'dflash2' proposes 7 token(s) in ONE block pass over 8 row(s) (mask id 248077, window 2048); prompt lookup fills in for any sequence it declines
+I logits_gemm rows by M band:
+M <= 8 (op #1362) -> logits_gemm_i8 (libr3d, prio 60)
+  registered but not selected: logits_gemm_bf16 (prio 60), logits_gemm_bf16_halo (prio 70)
+I KVMEM_POOL_LIMIT resident_tokens=25856 logical_context=98304
+I KVMEM_POOL_MODE native_recycle_v2 budget=24576 output_reserve=512
+I KVMEM_BATCH_POOL sequences=1 total_tokens=25856 per_sequence_budget=24576
+I placement: token embedding (970.00 MiB a rank) vram: as asked
+I placement: n-gram table (19.07 GiB) disk: as asked
+I kv: the pool backs 100% of the worst case (1 sequences all at 98304 tokens), 1.0 full-length sessions; a larger --host-pool-mib gives the cache more
+I VRAM budget, per card:
+  card total          15.98 GiB
+  already held       156.75 MiB   measured: driver context, code objects, anything else resident
+  driver drift        16.00 MiB   what that moves by after it is read: kept free
+  activation arena   178.35 MiB   computed from the buffer plan
+  step staging       602.75 KiB   the step batch's block tables and media staging, and the
+                                  KV tiers' copy staging
+  hardware queues    186.28 MiB   3 a card at 12.09 MiB each, measured: the engine's streams
+  expert prefetch           0 B   the next-layer prefetch's ring of expert units and buffers
+  --gpu-headroom-mib   1.00 GiB   left unclaimed on purpose
+  ------------------------------
+  claimable           14.46 GiB
+  static weights       4.22 GiB   off the top: every rank's own shard, and not a share of anything
+  ------------------------------
+  elastic             10.24 GiB   no lender: the experts first, the cache at least one full-length sequence
+    experts            9.84 GiB   96% of it
+    kv cache         402.00 MiB   4% of it -- 100% backing of the worst case (1 sequences all at 98304 tokens): 1.0 full-length
+                                  sessions. With prefix caching a finished sequence's blocks stay held
+                                  for reuse, so the demand is live sessions, not running requests
+  ==============================
+  vram_weights        14.07 GiB   static + experts
+  vram_kv            402.00 MiB   the cache's share
+  unclaimed          1023.03 MiB   the headroom, the unusable above, and what MiB rounding
+                                  could not place
+
+I pools:
+vram_weights    14.07 GiB budget,        0 B used,  14.07 GiB free
+vram_kv        402.00 MiB budget,        0 B used, 402.00 MiB free
+host_pool        8.00 GiB budget,        0 B used,   8.00 GiB free
+
+I mover: 6651 slab slots (32 shadow, up to 160 more kept free out of a loan as swaps ask for them), 5405 pinned pool slots, 4.22 GiB static vram
+I load: rank 0, mover took 14.07 GiB, weights pool 320.00 KiB free of 14.07 GiB
+I heat engine: 10208 movable units, 64 moves a step, decay 0.985 hysteresis 1.50 min-gain 2.50 layer-floor 0.50 credit cap 512 admit-heat 8.0
+W load: pinning the first 64.00 MiB staging window took 1.7 s
+I load: 8.02 GiB of 20.53 GiB read, 0.4 GB/s, at container offset 28980039680
+I load: 16.08 GiB of 20.53 GiB read, 0.4 GB/s, at container offset 37633687552
+I load: one pass over the container, 20.60 GiB read in 53.8 s (0.4 GB/s) for 1 rank(s); 19.1 s of that was the disk (1.2 GB/s)
+I load: 41431 weight(s), 18.26 GiB of planes, rearranged for their kernels by 14 worker(s) behind the read, 613.83 MiB held at most; done 55.5 s after the read began
+I load: 42010 weights, 20.53 GiB placed from 20.60 GiB of container read
+I load: 2 weight(s), 19.07 GiB, read in place from the container's mapping -- not copied and charged to no pool; 19.07 GiB of the container stays page-cached for them
+I chunk geometry: quantum 64 (attn block 16, state chunk 64), checkpoint interval 2048, max_tok 256 -> prefill chunks of at most 256
+W this device has no virtual memory management, so the KV cache holds its whole carve and the expert slab has nothing to grow into. The experts were given the card first and the cache one full-length sequence.
+I kv: KV layer bundles 10/30/30/10/1/1/10/5 (97 real layers)
+    vLLM stock    size  1 -> 97 groups,  97 slots (0 padding)
+    least-waste   size  1 -> 97 groups,  97 slots (0 padding)
+    radiance      per state kind, own pool ->  8 groups,  97 slots (0 padding)
+    (none)         ?        0 layers  state      0 B        0 slots =       0 B
+    kv_attn        full    10 layers  block    4 tok  page 40.31 KiB     6486 blocks = 255.34 MiB  (25944 tokens)
+    kv_gdn_state   linear  30 layers  state 60.00 MiB        2 slots = 120.00 MiB
+    kv_gdn_conv    conv    30 layers  state 4.69 MiB        1 slots =  4.69 MiB
+    kv_qsa_tail    linear  10 layers  state 27.50 KiB        2 slots = 55.00 KiB
+    kv_ple_tok     conv     1 layers  state     36 B        1 slots =      36 B
+    kv_ple_conv    conv     1 layers  state 256.00 KiB        1 slots = 256.00 KiB
+    kv_qsa_bkey    full    10 layers  block    4 tok  page 2.50 KiB     6486 blocks = 15.83 MiB  (25944 tokens)
+    kv_draft       window   5 layers  block   16 tok  page 40.62 KiB      146 blocks =  5.79 MiB  (2336 tokens)
+    pool at 000000068C500000, 402.00 MiB; groups at +0..+421489920
+
+I prefix cache: disabled by --no-prefix-cache
+
+W kv group 'kv_attn' holds 25944 tokens but the context limit is 98304, so a prompt longer than 25944 tokens is refused (400) and a reply that grows past it fails (kv_exhausted). Give the cache about 712 MiB more (a larger --host-pool-mib takes experts off the card), use --kv-cache-dtype i8, or lower --max-model-len to 25944
+W kv group 'kv_qsa_bkey' holds 25944 tokens but the context limit is 98304, so a prompt longer than 25944 tokens is refused (400) and a reply that grows past it fails (kv_exhausted). Give the cache about 44 MiB more (a larger --host-pool-mib takes experts off the card), use --kv-cache-dtype i8, or lower --max-model-len to 25944
+I KVMEM_LAYOUT group=1 kind=0 window=0 n_head_kv=2 group_head_dim=256 meta_head_dim=256 layers=10 group_dtype=8 kv=i8 packing=0
+I KVMEM_LAYOUT group=7 kind=0 window=0 n_head_kv=1 group_head_dim=16 meta_head_dim=256 layers=10 group_dtype=3 kv=i8 packing=0
+W KVMem: auxiliary FULL KV group 7 (head_dim=16, layers=10) stays native
+I KVMEM_DFLASH_RECENT requested=256 effective=2176 ring=2048 window_checkpoint=1
+I KVMEM_KEEP sink_tokens=128 recent_tokens=2176 sink_blocks=1 recent_blocks=17 sink_source=explicit recent_source=explicit budget=24576
+I KVMem statistics: rank=0/1 10 attention layers, selection block 128, max rows 256, selection budget 24576
+I arena: 114.85 MiB device + 63.49 MiB scratch + 0 B for the second lane = 178.35 MiB, charged to the VRAM budget before it was split
+I KVMEM_POOL rank=0 resident_tokens=25944 carved_bytes=421482660 logical_context=98304
+I KVMEM_STORAGE ram_bytes=2147483648 disk_bytes=8589934592 io_queue_bytes=1182440520 shared_sessions=1
+I mover: 170 slots can be lent out of the KV cache (257.66 MiB), filled as it lends them
+I rank 0: expert prefetch off: the device backend has no DMA engine to spare for it
+I kv: the cache can grow to 401.96 MiB a card -- 25944 tokens of context, 0.3 sessions at 98304, 10.70 KiB a token at kv-cache-dtype i8 -- with every block it lends the experts taken back; 124.99 MiB of that is per-sequence state, and up to 257.66 MiB is lent to the experts while no request holds it
+I device allocations: 10 totalling 14.64 GiB, of which 14.46 GiB is the two pools -- the rest is the activation arena and the step staging. Anything on the card past this is the driver or a kernel plugin's own hipMalloc, which this cannot see.
+I card 0 settled at 1.16 GiB free, against 1.01 GiB (the 1.00 GiB --gpu-headroom-mib and 12.68 MiB kept for the step staging and for what is built on first use)
+I draft floor: 3 paged group(s), 0 prefix-cached, 0 in the window snapshot -> a hit leaves a hole in a drafter's own KV
+I scheduler: --prefill-interleave auto: after a prefill chunk that leaves its prompt unfinished while other sequences decode, decode-only steps follow for up to 1.00 of the chunk step's measured time (at most 64 steps)
+I draft refill: a prefix hit ends 2048 tokens before the prompt's end, so the drafter's window is recomputed (--checkpoint-draft-window carries the window in the checkpoint slots instead)
+I draft policy: block drafter depth 7, draft-max-lanes 0, draft-min-accept 0.00; prefix cache off, hit_holes_draft yes: no hit cap (prefix cache off, no hits are taken)
+drafter KV groups:
+    kv_draft: window, window 2048, 146 block(s), 6073600 byte(s)
+I step batch: 9.44 MiB pinned staging ring + 602.75 KiB device slab a rank (578.75 KiB of it block tables), 9 KV group(s), 0 derived buffer(s)
+I scheduler: --busy-prefill-chunk auto: a prefill chunk sharing a step leaves decode rows and waiting requests their room and keeps at least 64 tokens
+I chat: template loaded (11895 bytes); tools=1 tool_calls=1 system=1 thinking=1
+I chat: reply format template: reasoning "<think>".."</think>"; calls "<tool_call>\n""<function="NAME">\n" "<parameter="ARG">\n"""VALUE"</parameter>\n" "</function>\n""</tool_call>"; grammar on "<tool_call>\n"
+I sampling defaults for requests that send none: temperature 1.00, top_k 20, top_p 0.95, min_p 0.00 (from the container)
+I chat: the template takes reasoning_effort low, high, xhigh; 'none' and 'minimal' turn thinking off
+I STARTUP REPORT -- radiance 2.9.0
+I CONFIGURATION -- every option not at its default, the value in force, and where it came from
+I   --model                            <LAB>\models\qwen4-35b-a3b\qwen4-35b-a3b-iq4r-v4-df2-1215.rad  [command line]
+I   --radiance-home                    <LAB>\experiments\build-radiance-2.9-kvmem\radiance_home  [command line]
+I   --kernels                          libr3d@0.1.0,libgeneric@0.1.0,libref@0.1.0  [command line]
+I                                        the libraries named, in that order; architecture plugin qwen4exp_fp8@0.1.0
+I   --tp                               1                                           [command line]
+I   --shard-trunk                      off                                         [auto]
+I                                        this model's plugin declares no shard-trunk
+I   --shard-attn                       off                                         [auto]
+I                                        this model's plugin declares no shard-attn
+I   --p2p                              n/a                                         [auto]
+I                                        one rank: no collective crosses a card
+I   --max-num-batched-tokens           256                                         [command line]
+I   --prefill-interleave               auto:1                                      [auto]
+I                                        decode-only steps for as long as a chunk step took while prompts prefill beside decoding sequences
+I   --max-num-seqs                     1                                           [command line]
+I   --max-model-len                    98304                                       [command line]
+I   --gpu-headroom-mib                 1024                                        [command line]
+I   --kv-cache-dtype                   i8                                          [command line]
+I   --state-cache-dtype                f32                                         [command line]
+I   --host-pool-mib                    8192                                        [command line]
+I   --host-headroom-mib                4096                                        [command line]
+I   --embedding-placement              vram                                        [command line]
+I                                        the table is 970.00 MiB a rank: as asked
+I   --vision-tower-placement           n/a                                         [auto]
+I                                        this server declares no encoder tower
+I   --ngram-placement                  disk                                        [command line]
+I                                        the table is 19.07 GiB: as asked
+I   --prefix-cache-mib                 0 (off)                                     [command line]
+I   --placement                        expert_tiered                               [command line]
+I                                        as asked
+I   --checkpoint-slots                 0                                           [auto]
+I                                        prefix caching is off (--no-prefix-cache)
+I   --no-prefix-cache                  prefix caching off                          [command line]
+I   --num-speculative-tokens           7                                           [command line]
+I   --draft-window                     fixed                                       [command line]
+I   --host                             127.0.0.1                                   [command line]
+I   --port                             18652                                       [command line]
+I   --served-model-name                qwen4-35b-a3b-iq4r                          [command line]
+I   --mm-max-patches                   0                                           [command line]
+I   --temp                             1                                           [auto]
+I                                        from the container
+I   --top-k                            20                                          [auto]
+I                                        from the container
+I   --top-p                            0.95                                        [auto]
+I                                        from the container
+I   --min-p                            0                                           [auto]
+I                                        the container states no min_p, so this is the built-in default
+I   --reasoning-effort                 none                                        [command line]
+I   --max-n                            8                                           [auto]
+I                                        the larger of 8 and --max-num-seqs
+I   --max-queued-requests              8                                           [auto]
+I                                        8 x --max-num-seqs
+I   --http-threads                     16                                          [auto]
+I                                        one a hardware thread, at least 4
+I   174 options at their default (-v lists every option; /diagnostics carries them all)
+I ENVIRONMENT -- the RADIANCE_* variables set, by name; their values are not shown
+I   none
+I DERIVED -- what startup worked out that no single option states
+I   chained launches                   off
+I                                        the device backend does not chain
+I   kernel selection                   libgeneric 375, libr3d 2037, libref (host) 2150 op bands
+I                                        attention:
+I                                        attn_paged -> attn_decode_h128_gqa8_i8
+I                                        attn_paged -> attn_decode_h256_gqa8_bs4_i8
+I                                        attn_paged -> attn_prefill_h256_gqa8_bs4_i8
+I                                        attn_paged -> ref_attn_paged
+I                                        attn_paged_gate_had_quant -> attn_decode_ghq_h256_gqa8_bs4_i8
+I                                        kv_store -> kv_store_i8
+I                                        kv_store -> ref_kv_store
+I                                        qk_norm_rope_gate -> qk_norm_rope_gate
+I                                        qk_norm_rope_gate_kv_store -> qk_norm_rope_gate_kv_store_i8
+I                                        qkv_norm_rope_kv_store -> qkv_norm_rope_kv_store_i8
+I                                        qsa_block_key -> qsa_block_key_bf16
+I                                        qsa_block_key -> ref_qsa_block_key
+I                                        qsa_score -> qsa_score_bf16
+I                                        qsa_score -> ref_qsa_score
+I                                        qsa_select -> qsa_select_i32
+I                                        qsa_select -> ref_qsa_select
+I                                        qsa_tail_store -> qsa_tail_store_bf16
+I                                        qsa_tail_store -> ref_qsa_tail_store
+I                                        qsa_work -> qsa_work_bf16
+I                                        qsa_work -> ref_qsa_work
+I                                        rope -> ref_rope
+I                                        rope -> rope_bf16
+I                                        rope_table -> ref_rope_table
+I                                        rope_table -> rope_table_f32
+I   vram split                         weights 14.07 GiB (experts 9.84 GiB of it), KV cache 402.00 MiB, a card
+I                                        VRAM budget, per card:
+I                                          card total          15.98 GiB
+I                                          already held       156.75 MiB   measured: driver context, code objects, anything else resident
+I                                          driver drift        16.00 MiB   what that moves by after it is read: kept free
+I                                          activation arena   178.35 MiB   computed from the buffer plan
+I                                          step staging       602.75 KiB   the step batch's block tables and media staging, and the
+I                                                                          KV tiers' copy staging
+I                                          hardware queues    186.28 MiB   3 a card at 12.09 MiB each, measured: the engine's streams
+I                                          expert prefetch           0 B   the next-layer prefetch's ring of expert units and buffers
+I                                          --gpu-headroom-mib   1.00 GiB   left unclaimed on purpose
+I                                          ------------------------------
+I                                          claimable           14.46 GiB
+I                                          static weights       4.22 GiB   off the top: every rank's own shard, and not a share of anything
+I                                          ------------------------------
+I                                          elastic             10.24 GiB   no lender: the experts first, the cache at least one full-length sequence
+I                                            experts            9.84 GiB   96% of it
+I                                            kv cache         402.00 MiB   4% of it -- 100% backing of the worst case (1 sequences all at 98304 tokens): 1.0 full-length
+I                                                                          sessions. With prefix caching a finished sequence's blocks stay held
+I                                                                          for reuse, so the demand is live sessions, not running requests
+I                                          ==============================
+I                                          vram_weights        14.07 GiB   static + experts
+I                                          vram_kv            402.00 MiB   the cache's share
+I                                          unclaimed          1023.03 MiB   the headroom, the unusable above, and what MiB rounding
+I                                                                          could not place
+I   weights by tier                    VRAM 14.00 GiB, host pool 5.30 GiB, container on disk 0 B, mapped 19.07 GiB (rank 0)
+I   kv cache                           401.96 MiB a card: 25944 tokens, 0.3 sessions at 98304
+I                                        124.99 MiB of it is per-sequence state; up to 257.66 MiB is lent to the experts while no request holds it
+I   max-in-flight                      1
+I                                        live concurrency cap (ceiling --max-num-seqs 1)
+I HARDWARE
+I   host      unknown | ? cores, ? threads | RAM unknown, unknown available | swap unknown
+I   system    kernel unknown | unknown | no container seen | cgroup memory unknown | memlock unlimited
+I   memory    huge pages unknown (defrag unknown, shmem unknown) | ttm.pages_limit unknown | pinned by this process 8.06 GiB
+I   iommu     off (no IOMMU is registered (/sys/class/iommu is empty))
+I   amdgpu    cwsr_enable unknown | boot parameters: none that bear on a card
+I   cpu       governor unknown | io_uring unknown
+I   runtime   HIP 7.16.26385 | backend device
+I   media     decoders stb_image 2.30 (still images only; built without libav*)
+I   no display-class PCI device is visible
+I FINDINGS -- 0 warnings, 2 notes
+I   note prefix-cache-off: prefix caching is off (--no-prefix-cache)
+I        why: every request prefills its whole prompt, including the conversation it shares with the turn before
+I        fix: drop --no-prefix-cache
+I   note experts-from-host: 5.30 GiB of weights a rank live in the pinned host pool and cross PCIe when they are used
+I        why: a prefill step streams every routed layer's pooled experts onto the card, so its speed is bounded by the link; decode reads the ones it routes to
+I        fix: more VRAM for the experts: a shorter --max-model-len or fewer --max-num-seqs, --embedding-placement ram, --kv-cache-dtype i8, or more cards (--tp)
+I model qwen4-35b-a3b-iq4r serves  (/v1/completions; /v1/chat/completions with tools and reasoning)
+I model qwen4-35b-a3b-iq4r: ready
+I model qwen4-35b-a3b-iq4r: loaded on card(s) 0 in 60.8 s, holding 14.64 GiB a card (paging owner 1)
+I server: listening on http://127.0.0.1:18652 (16 threads, up to 72)
+I req chatcmpl-d6661079c7601b4bd5c6cd03 chat from 127.0.0.1:1185 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=46 tok n=1 max_tokens=220
+I KVMEM_HISTORY_BOUNDARY request=1 prompt=46 history_end=0 canonical_end=41
+I KVMEM_QUERY_SPAN session=1 begin=16 end=39 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=1 frontier=0 state_bytes=68120100
+I KVMEM_BATCH_ACTIVE sequences=1 tokens=46
+I device: native HIP runtime backend, 1 device(s) [0:gfx1101]
+I KVMEM_QUERY_FROZEN session=1 begin=16 end=39 tokens=23
+I req chatcmpl-d6661079c7601b4bd5c6cd03 done from 127.0.0.1:1185 finish=stop prompt=46 (cache 0) gen=137 reason=0 ttft=0.55s 31.3 tok/s 4.90s
+I KVMEM_STATISTICS request=1 session=1 incarnation=1 tokens=184 steps=50 layers=10 complete=0 mean_k_l1=3534.75367 bytes=22440
+I KVMEM_SELECTION_SUMMARY session=1 rounds=0 spill=0 restore=0
+I req chatcmpl-035b65c270e46250d3819ec4 chat from 127.0.0.1:1215 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=15047 tok n=1 max_tokens=220
+I KVMEM_HISTORY_BOUNDARY request=2 prompt=15047 history_end=14848 canonical_end=15042
+I KVMEM_QUERY_SPAN session=2 begin=14784 end=15040 proven=1 limit=256
+I KVMEM_QUERY_FROZEN session=2 begin=14784 end=15040 tokens=256
+I KVMEM_PREFIX_CAPTURE frontier=15040 logical_bytes=164838400 copied_bytes=164838400 borrowed_bytes=164838400
+I KVMEM_INPUT_RETAIN request=2 frontier=15040 query=1 state_and_pages=1 extra_bytes=247086740
+I KVMEM_INPUT_READY request=2 frontier=15040
+I req chatcmpl-035b65c270e46250d3819ec4 done from 127.0.0.1:1215 finish=stop prompt=15047 (cache 0) gen=167 reason=0 ttft=21.86s 33.2 tok/s 26.86s
+I KVMEM_STATISTICS request=2 session=2 incarnation=2 tokens=15213 steps=123 layers=10 complete=0 mean_k_l1=579564.57 bytes=2627880
+I KVMEM_SELECTION_SUMMARY session=2 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=2 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=15040 logical_bytes=0 copied_bytes=0 borrowed_bytes=0
+I KVMEM_SESSION_CACHE entries=0 logical_bytes=247086740 limit=10737418240 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=3 retired=0 records=1 reason=inserted
+I KVMEM_SESSION_PARK_READY session=2 entries=1 pending=0
+I req chatcmpl-890cfa0df6b9b3d5b078b4a2 chat from 127.0.0.1:2695 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=15061 tok n=1 max_tokens=1600
+I KVMEM_HISTORY_BOUNDARY request=3 prompt=15061 history_end=14848 canonical_end=15057
+I KVMEM_QUERY_SPAN session=3 begin=14799 end=15055 proven=1 limit=256
+I KVMEM_PREFIX_CAPTURE frontier=15040 logical_bytes=164838400 copied_bytes=164838400 borrowed_bytes=164838400
+I KVMEM_INPUT_RETAIN request=3 frontier=15040 query=1 state_and_pages=1 extra_bytes=247086740
+I KVMEM_INPUT_READY request=3 frontier=15040
+I KVMEM_QUERY_FROZEN session=3 begin=14799 end=15055 tokens=256
+I req chatcmpl-890cfa0df6b9b3d5b078b4a2 done from 127.0.0.1:2695 finish=length prompt=15061 (cache 0) gen=1600 reason=1600 ttft=21.46s 34.0 tok/s 68.45s
+I KVMEM_STATISTICS request=3 session=3 incarnation=4 tokens=16661 steps=689 layers=10 complete=0 mean_k_l1=564275.425 bytes=2627880
+I KVMEM_SELECTION_SUMMARY session=3 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=3 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=15040 logical_bytes=0 copied_bytes=0 borrowed_bytes=0
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=494173480 limit=10737418240 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=5 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=3 entries=1 pending=0
+I req chatcmpl-c4cab07f769bcbeee27cc902 chat from 127.0.0.1:2971 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=56 tok n=1 max_tokens=1400
+I KVMEM_HISTORY_BOUNDARY request=4 prompt=56 history_end=0 canonical_end=51
+I KVMEM_QUERY_SPAN session=4 begin=16 end=49 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=4 frontier=0 state_bytes=68120100
+I KVMEM_QUERY_FROZEN session=4 begin=16 end=49 tokens=33
+I req chatcmpl-c4cab07f769bcbeee27cc902 done from 127.0.0.1:2971 finish=stop prompt=56 (cache 0) gen=787 reason=0 ttft=0.32s 33.5 tok/s 23.77s
+I KVMEM_STATISTICS request=4 session=4 incarnation=6 tokens=842 steps=334 layers=10 complete=0 mean_k_l1=3464.50042 bytes=22440
+I KVMEM_SELECTION_SUMMARY session=4 rounds=0 spill=0 restore=0
+I req chatcmpl-9862df8c3dd9a3dfb1a607fd chat from 127.0.0.1:6768 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=89161 tok n=1 max_tokens=64
+I KVMEM_HISTORY_BOUNDARY request=5 prompt=89161 history_end=89088 canonical_end=89156
+I KVMEM_QUERY_SPAN session=5 begin=88898 end=89154 proven=1 limit=256
+I KVMEM_RESELECT session=5 frontier=24832 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=25088 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=25344 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=25600 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=25856 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=26112 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=26368 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=26624 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=26880 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=27136 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=27392 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=27648 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=27904 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=28160 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=28416 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=28672 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=28928 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=29184 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=29440 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=29696 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=29952 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=30208 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=30464 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=30720 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=30976 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=31232 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=31488 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=31744 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=32000 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=32256 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=32512 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=32768 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=33024 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=33280 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=33536 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=33792 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=34048 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=34304 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=34560 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=34816 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=35072 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=35328 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=35584 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=35840 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=36096 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=36352 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=36608 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=36864 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=37120 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=37376 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=37632 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=37888 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=38144 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=38400 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=38656 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=38912 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=39168 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=39424 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=39680 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=39936 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=40192 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=40448 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=40704 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=40960 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=41216 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=41472 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=41728 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=41984 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=42240 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=42496 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=42752 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=43008 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=43264 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=43520 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=43776 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=44032 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=44288 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=44544 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=44800 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=45056 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=45312 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=45568 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=45824 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=46080 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=46336 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=46592 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=46848 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=47104 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=47360 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=47616 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=47872 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=48128 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=48384 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=48640 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=48896 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=49152 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=49408 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=49664 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=49920 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=50176 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=50432 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=50688 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=50944 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=51200 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=51456 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=51712 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=51968 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=52224 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=52480 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=52736 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=52992 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=53248 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=53504 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=53760 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=54016 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=54272 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=54528 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=54784 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=55040 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=55296 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=55552 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=55808 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=56064 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=56320 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=56576 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=56832 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=57088 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=57344 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=57600 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=57856 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=58112 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=58368 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=58624 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=58880 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=59136 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=59392 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=59648 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=59904 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=60160 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=60416 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=60672 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=60928 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=61184 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=61440 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=61696 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=61952 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=62208 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=62464 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=62720 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=62976 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=63232 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=63488 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=63744 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=64000 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=64256 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=64512 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=64768 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=65024 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=65280 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=65536 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=65792 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=66048 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=66304 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=66560 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=66816 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=67072 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=67328 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=67584 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=67840 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=68096 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=68352 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=68608 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=68864 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=69120 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=69376 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=69632 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=69888 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=70144 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=70400 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=70656 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=70912 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=71168 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=71424 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=71680 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=71936 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=72192 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=72448 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=72704 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=72960 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=73216 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=73472 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=73728 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=73984 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=74240 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=74496 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=74752 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=75008 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=75264 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=75520 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=75776 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=76032 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=76288 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=76544 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=76800 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=77056 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=77312 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=77568 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=77824 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=78080 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=78336 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=78592 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=78848 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=79104 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=79360 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=79616 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=79872 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=80128 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=80384 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=80640 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=80896 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=81152 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=81408 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=81664 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=81920 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=82176 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=82432 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=82688 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=82944 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=83200 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=83456 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=83712 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=83968 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=84224 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=84480 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=84736 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=84992 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=85248 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=85504 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=85760 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=86016 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=86272 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=86528 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=86784 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=87040 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=87296 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=87552 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=87808 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=88064 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=88320 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=88576 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=5 frontier=88832 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_QUERY_CHECKPOINT session=5 frontier=88832 state_bytes=73444900
+I KVMEM_RESELECT session=5 frontier=89088 visible=24576 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_QUERY_FROZEN session=5 begin=88898 end=89154 tokens=256
+I KVMEM_QUERY_REPLAY session=5 begin=88832 end=89161 scorer=page-softmax fixed_selection=1 before_sampler=1
+I KVMEM_RESELECT session=5 frontier=88832 visible=24576 spill=93 restore=95 mode=page-softmax original_positions=1
+I KVMEM_PREFIX_CAPTURE frontier=89152 logical_bytes=272860160 copied_bytes=147368960 borrowed_bytes=147368960
+I KVMEM_INPUT_RETAIN request=5 frontier=89152 query=1 state_and_pages=1 extra_bytes=1161399364
+I KVMEM_INPUT_READY request=5 frontier=89152
+I KVMEM_QUERY_REPLAY_DONE session=5 begin=88832 end=89161 before_sampler=1
+I KVMEM_DECODE_PRESSURE round=1 frontier=89165 visible=24525 budget=24576 reserve=512 spill=0 restore=0 scorer=accepted-attention accepted_only=1
+I KVMEM_RESELECT session=5 frontier=89165 visible=24525 spill=0 restore=0 mode=decode-pressure-attention original_positions=1
+I req chatcmpl-9862df8c3dd9a3dfb1a607fd done from 127.0.0.1:6768 finish=length prompt=89161 (cache 0) gen=64 reason=0 ttft=177.11s 35.8 tok/s 178.87s
+I KVMEM_STATISTICS request=5 session=5 incarnation=7 tokens=89225 steps=370 layers=10 complete=1 mean_k_l1=3435902.64 bytes=15540760
+I KVMEM_SELECTION_SUMMARY session=5 rounds=254 spill=597 restore=95
+I KVMEM_PAGE_REUSE transactions=1 pages=5460 journal_peak_bytes=113602560 rollbacks=0
+I KVMEM_SPILL_COPY session=5 avoided_bytes=788613120 avoided_staging_peak_bytes=122849280
+I KVMEM_PREFIX_CAPTURE frontier=89152 logical_bytes=0 copied_bytes=0 borrowed_bytes=0
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=1408486104 limit=10737418240 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=8 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=5 entries=1 pending=0
+I req chatcmpl-2ae85520e8cfb16bc03538c6 chat from 127.0.0.1:1571 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=15061 tok n=1 max_tokens=4500
+I KVMEM_HISTORY_BOUNDARY request=6 prompt=15061 history_end=14848 canonical_end=15057
+I KVMEM_QUERY_SPAN session=6 begin=14799 end=15055 proven=1 limit=256
+I KVMEM_PREFIX_CAPTURE frontier=15040 logical_bytes=164838400 copied_bytes=164838400 borrowed_bytes=164838400
+I KVMEM_INPUT_RETAIN request=6 frontier=15040 query=1 state_and_pages=1 extra_bytes=247086740
+I KVMEM_INPUT_READY request=6 frontier=15040
+I KVMEM_QUERY_FROZEN session=6 begin=14799 end=15055 tokens=256
+I req chatcmpl-2ae85520e8cfb16bc03538c6 done from 127.0.0.1:1571 finish=length prompt=15061 (cache 0) gen=4500 reason=4500 ttft=21.15s 38.3 tok/s 138.59s
+I KVMEM_STATISTICS request=6 session=6 incarnation=9 tokens=19561 steps=1743 layers=10 complete=0 mean_k_l1=564275.425 bytes=2627880
+I KVMEM_SELECTION_SUMMARY session=6 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=6 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=15040 logical_bytes=0 copied_bytes=0 borrowed_bytes=0
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=1408486104 limit=10737418240 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=10 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=6 entries=1 pending=0
+I req chatcmpl-db6f933579570a4b153f78e9 chat from 127.0.0.1:10892 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=15047 tok n=1 max_tokens=90
+I KVMEM_HISTORY_BOUNDARY request=7 prompt=15047 history_end=14848 canonical_end=15042
+I KVMEM_QUERY_SPAN session=7 begin=14784 end=15040 proven=1 limit=256
+I KVMEM_QUERY_FROZEN session=7 begin=14784 end=15040 tokens=256
+I KVMEM_PREFIX_CAPTURE frontier=15040 logical_bytes=164838400 copied_bytes=164838400 borrowed_bytes=164838400
+I KVMEM_INPUT_RETAIN request=7 frontier=15040 query=1 state_and_pages=1 extra_bytes=247086740
+I KVMEM_INPUT_READY request=7 frontier=15040
+I req chatcmpl-db6f933579570a4b153f78e9 done from 127.0.0.1:10892 finish=length prompt=15047 (cache 0) gen=90 reason=0 ttft=21.60s 32.8 tok/s 24.32s
+I KVMEM_STATISTICS request=7 session=7 incarnation=11 tokens=15137 steps=93 layers=10 complete=0 mean_k_l1=579564.57 bytes=2627880
+I KVMEM_SELECTION_SUMMARY session=7 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=7 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=15040 logical_bytes=0 copied_bytes=0 borrowed_bytes=0
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=494173480 limit=10737418240 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=12 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=7 entries=1 pending=0
+I req chatcmpl-0ac9c37985ed16c1651f53f9 chat from 127.0.0.1:8590 model=qwen4-35b-a3b-iq4r msgs=3 tools=0 prompt=15165 tok n=1 max_tokens=80
+I KVMEM_CHECKPOINT_SELECT request=8 purpose=terminal frontier=15040 lcp=15040
+I KVMEM_SESSION_FORK source=7 branch=8 frontier=15040 immutable_payload_shared=1
+I KVMEM_PREFIX_RESTORE bytes=164838400 kv_staging_bytes=16777216 batches=10
+I KVMEM_HISTORY_BOUNDARY request=8 prompt=15165 history_end=15104 canonical_end=15160
+I KVMEM_QUERY_SPAN session=8 begin=15142 end=15158 proven=1 limit=256
+I KVMEM_PREFIX_RESUME request=8 session=8 frontier=15040 exact_prefix=1
+I KVMEM_PREFIX_CAPTURE frontier=15104 logical_bytes=165539840 copied_bytes=10987520 borrowed_bytes=10987520
+I KVMEM_INPUT_RETAIN request=8 frontier=15104 query=1 state_and_pages=1 extra_bytes=402320332
+I KVMEM_INPUT_READY request=8 frontier=15104
+I KVMEM_QUERY_FROZEN session=8 begin=15142 end=15158 tokens=16
+I req chatcmpl-0ac9c37985ed16c1651f53f9 done from 127.0.0.1:8590 finish=length prompt=15165 (cache 15040) gen=80 reason=0 ttft=1.18s 99.3 tok/s 1.98s
+I KVMEM_STATISTICS request=8 session=8 incarnation=13 tokens=15245 steps=13 layers=10 complete=0 mean_k_l1=582660.439 bytes=2650984
+I KVMEM_SELECTION_SUMMARY session=8 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=8 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=15104 logical_bytes=0 copied_bytes=0 borrowed_bytes=0
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=649407072 limit=10737418240 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=14 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=8 entries=1 pending=0
+I req chatcmpl-c9b7627bebc2f2ea0d2f9af1 chat stream from 127.0.0.1:8638 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=39 tok n=1 max_tokens=4000
+I KVMEM_HISTORY_BOUNDARY request=9 prompt=39 history_end=0 canonical_end=35
+I KVMEM_QUERY_SPAN session=9 begin=16 end=33 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=9 frontier=0 state_bytes=68120100
+I KVMEM_QUERY_FROZEN session=9 begin=16 end=33 tokens=17
+I req chatcmpl-c9b7627bebc2f2ea0d2f9af1 done from 127.0.0.1:8638 finish=abort prompt=39 (cache 0) gen=36 reason=36 ttft=0.20s 45.6 tok/s 0.99s
+I KVMEM_AHEAD_STALE request=9 frontier=77 prompt=39 output=36
+I KVMEM_STATISTICS request=9 session=9 incarnation=15 tokens=77 steps=12 layers=10 complete=0 mean_k_l1=3531.9514 bytes=22440
+I KVMEM_SELECTION_SUMMARY session=9 rounds=0 spill=0 restore=0
+I req chatcmpl-7fe0fbbcbed832649e36f5ef chat from 127.0.0.1:2399 model=qwen4-35b-a3b-iq4r msgs=1 tools=0 prompt=30 tok n=1 max_tokens=16
+I KVMEM_HISTORY_BOUNDARY request=10 prompt=30 history_end=0 canonical_end=25
+I KVMEM_QUERY_SPAN session=10 begin=16 end=23 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=10 frontier=0 state_bytes=68120100
+I KVMEM_QUERY_FROZEN session=10 begin=16 end=23 tokens=7
+I KVMEM_STATISTICS request=10 session=10 incarnation=16 tokens=34 steps=2 layers=10 complete=0 mean_k_l1=3734.79137 bytes=22440
+I KVMEM_SELECTION_SUMMARY session=10 rounds=0 spill=0 restore=0
+I req chatcmpl-7fe0fbbcbed832649e36f5ef done from 127.0.0.1:2399 finish=stop prompt=30 (cache 0) gen=5 reason=0 ttft=0.24s 46.1 tok/s 0.32s

@@ -1,0 +1,175 @@
+{
+  "base": "http://127.0.0.1:18650",
+  "label": "baseline",
+  "started": "2026-12-28 19:05:36",
+  "cases": [
+    {
+      "name": "short_prose",
+      "effort": "none",
+      "max_tokens": 220,
+      "ok": true,
+      "wall_s": 4.76,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 46,
+        "completion_tokens": 144,
+        "total_tokens": 190,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 46,
+        "prompt_ms": 631.457,
+        "prompt_per_token_ms": 13.727326086956522,
+        "prompt_per_second": 72.84739895194764,
+        "predicted_n": 144,
+        "predicted_ms": 4087.9058999999997,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 28.586754545454543,
+        "predicted_per_second": 34.98123574713401,
+        "ttft_ms": 632.9979999999999,
+        "total_ms": 4720.903899999999,
+        "draft_n": 399,
+        "draft_n_accepted": 86
+      },
+      "content_len": 774,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "The sky appears blue because of a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it is composed of all colors of the visible spectrum, each traveling in waves of different lengths. Shorter wavelengths, such as blue and violet, are scattered much more strongly than longer wavelengths like red and orange when they collide with gas molecules in the atmosphere. This scattering disperses blue light in every direction across the sky, making it visible from any angle. ",
+      "content_tail": " in the atmosphere. This scattering disperses blue light in every direction across the sky, making it visible from any angle. Although violet light actually has an even shorter wavelength than blue, the sky does not appear violet because the human eye is more sensitive to blue light and because the sun emits less violet radiation. The result is the pleasing blue hue we see overhead on a clear day.",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    },
+    {
+      "name": "long_prose_15k",
+      "effort": "none",
+      "max_tokens": 220,
+      "ok": true,
+      "wall_s": 31.28,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 15047,
+        "completion_tokens": 150,
+        "total_tokens": 15197,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 15047,
+        "prompt_ms": 27990.573099999998,
+        "prompt_per_token_ms": 1.860209550076427,
+        "prompt_per_second": 537.573844817061,
+        "predicted_n": 150,
+        "predicted_ms": 3285.3069,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 22.049039597315435,
+        "predicted_per_second": 45.353449323105856,
+        "ttft_ms": 27993.1416,
+        "total_ms": 31278.4485,
+        "draft_n": 399,
+        "draft_n_accepted": 92
+      },
+      "content_len": 778,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "The sky appears blue because of a phenomenon called Rayleigh scattering. When sunlight reaches Earth's atmosphere, it is composed of all colors of the visible spectrum, each traveling as a wave with different wavelengths. Shorter wavelengths, like blue and violet, scatter more easily when they collide with gas molecules in the atmosphere, such as nitrogen and oxygen. This scattered blue light disperses in all directions, filling the sky with a blue hue that reaches our eyes from every angle. Alt",
+      "content_tail": "ttered blue light disperses in all directions, filling the sky with a blue hue that reaches our eyes from every angle. Although violet actually has an even shorter wavelength and scatters more, the sky does not appear violet because the human eye is far more sensitive to blue light, and the sun emits less violet light than blue. The result is the beautiful blue dome we see overhead on a clear day.",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    },
+    {
+      "name": "long_reason_cpu_15k",
+      "effort": "high",
+      "max_tokens": 1600,
+      "ok": true,
+      "wall_s": 63.45,
+      "finish_reason": "length",
+      "usage": {
+        "prompt_tokens": 15061,
+        "completion_tokens": 1600,
+        "total_tokens": 16661,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1600
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 15061,
+        "prompt_ms": 27771.180099999998,
+        "prompt_per_token_ms": 1.8439134254033596,
+        "prompt_per_second": 542.3248110367482,
+        "predicted_n": 1600,
+        "predicted_ms": 35677.7435,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 22.312535021888678,
+        "predicted_per_second": 44.81785682438129,
+        "ttft_ms": 27773.191,
+        "total_ms": 63450.934499999996,
+        "draft_n": 4424,
+        "draft_n_accepted": 971
+      },
+      "content_len": 0,
+      "reasoning_len": 3054,
+      "repetition_score": 0.0,
+      "content_head": "",
+      "content_tail": "",
+      "reasoning_head": "The user wants a summary of Intel and AMD CPU history, by year, listing what happened, architectures released, and impact. The prompt is padded with a repeated sentence, but the actual request is the CPU history. I should just answer the question in Chinese.\n\nLet me write a comprehensive year-by-year history. I'll cover from 1968 (founding) to present (2024/2025).\n\nLet me organize:\n\n**背景/前史**\n- 1968: Intel成立（诺伊斯、摩尔），AMD成立（桑德斯、Sparks）\n- AMD最初是Intel的第二供应商（second source）\n\n**1970s**\n- 1971: Intel 40",
+      "reasoning_tail": "es AMD shipped 1GHz Athlon in March 1999 — first CPU above 1GHz); Intel Pentium III (Katmai, SSE); Intel Pentium III Xeon; AMD Duron (1999年6月)\n- 1999: Intel 820 chipset bug\n\n**2000s**\n- 2000: AMD Athlon 1.4GHz? Intel Pentium 4 (Willamette, 1.5GHz, NetBurst架构, 20级流水线, 2000年11月); AMD Duron; Intel Willamette\n- 2001: Intel Pentium 4 1.5→2GHz; AMD Athlon XP (Palomino, 1.33GHz \"PR值\"命名); Intel Itanium (2"
+    },
+    {
+      "name": "clean_cpu_none",
+      "effort": "none",
+      "max_tokens": 1400,
+      "ok": true,
+      "wall_s": 16.35,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 56,
+        "completion_tokens": 631,
+        "total_tokens": 687,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 56,
+        "prompt_ms": 252.31539999999998,
+        "prompt_per_token_ms": 4.505632142857142,
+        "prompt_per_second": 221.94443938023602,
+        "predicted_n": 631,
+        "predicted_ms": 16096.945399999999,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 25.550706984126982,
+        "predicted_per_second": 39.1378602800007,
+        "ttft_ms": 253.3116,
+        "total_ms": 16350.257,
+        "draft_n": 2163,
+        "draft_n_accepted": 321
+      },
+      "content_len": 1040,
+      "reasoning_len": 0,
+      "repetition_score": 0.0,
+      "content_head": "# Intel 与 AMD CPU 发展简史\n\n## 1970s–1980s：起步与竞争开端\n\n- **Intel**：1971年推出4位处理器4004，开启微处理器时代；随后发布8086（x86架构奠基）、80286（实模式/保护模式）、80386（首款32位x86）。\n- **AMD**：作为Intel的二级供应商，开发兼容芯片Am286、Am386，以更低价格切入市场，打破Intel独家供货格局。\n\n## 1990s：黄金竞争期\n\n- **Intel**：1993年发布Pentium（超标量架构），确立性能标杆；后续Pentium Pro引入P6微架构，Pentium II/III转向Slot架构与SSE指令集。\n- **AMD**：1996年K5失败后，凭借收购NexGen获得K6架构（K6-2以3DNow!指令集在游戏领域占优）。1999年K7（Athlon）以更高时钟频率反超Pentium III，标志AMD首次在性能上领先。\n\n## 2000s：64位革命与酷睿崛起\n\n- **AMD**：2003年发布首款x86-64处理器Athlon 64，率先将PC带入64位时代，影",
+      "content_tail": "Intel**：Core i系列（Nehalem→Sandy Bridge→Skylake）持续迭代，依靠制程优势（14nm→10nm）长期主导市场。\n- **AMD**：2017年凭Ryzen（Zen架构，14nm/7nm）以多核性价比强势回归，打破Intel多年挤牙膏节奏；线程撕裂者拓展高端桌面市场。\n\n## 2020s：chiplet与多线竞争\n\n- **AMD**：Zen 3/4/5持续演进，chiplet设计成熟；锐龙在桌面、笔记本、服务器全面开花，市场份额显著增长。\n- **Intel**：12代引入大小核混合架构（Alder Lake），13/14代继续迭代；制程推进受阻（10nm反复），服务器端面临AMD EPYC激烈竞争。\n\n**总结**：两家竞争推动了x86生态的持续进化——AMD的64位革新与chiplet策略、Intel的架构转型与混合设计，共同塑造了当今算力格局。",
+      "reasoning_head": "",
+      "reasoning_tail": ""
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+From b589ab1b93d55033dbcef82a54c2f07901d23abc Mon Sep 17 00:00:00 2001
+From: RDNA3LAB KVMem Port <kvmem-port@local>
+Date: Mon, 28 Dec 2026 23:19:14 +0800
+Subject: [PATCH 7/7] Adapter: ignore orphaned ahead step after client abort
+
+A streaming disconnect calls finish=abort after the commit, but the already-issued ahead verify step is still promoted once. Its begin saw frontier_ - prompt.size() == output.size() and failed with 'target has not consumed the emitted tail', taking the engine down. Detect that stale ahead in begin, log KVMEM_AHEAD_STALE, skip capture, and return from collect without advancing observer state. Verified with two streaming aborts (47/86 tokens) followed by successful requests; worker stays ready.
+---
+ .../radiance/adapter/statistics_observer.cpp     | 16 ++++++++++++++++
+ .../radiance/adapter/statistics_observer.hpp     |  1 +
+ 2 files changed, 17 insertions(+)
+
+diff --git a/backends/radiance/adapter/statistics_observer.cpp b/backends/radiance/adapter/statistics_observer.cpp
+index 1f2e9f1..d07e08b 100644
+--- a/backends/radiance/adapter/statistics_observer.cpp
++++ b/backends/radiance/adapter/statistics_observer.cpp
+@@ -927,6 +927,7 @@ int StatisticsObserver::begin(const rad::StepPlan& plan) noexcept {
+         const bool was_ahead = ahead_pending_;
+         ahead_pending_ = false;
+         pipeline_step_ = false;
++        stale_ahead_ = false;
+         require(ranks_.size()==world_size_ && !ranks_.empty() && plan.e.size() == 1 && plan.draft_pass == 0,
+                 "unsupported statistics step");
+         const auto& e = plan.e[0];
+@@ -984,6 +985,17 @@ int StatisticsObserver::begin(const rad::StepPlan& plan) noexcept {
+         }
+         prefill_collected_ = deferred_selection_ = false;
+         current_n_tokens_ = uint32_t(e.n_tokens);
++        if (was_ahead && !e.is_prefill && e.req && frontier_ >= e.req->prompt.size() &&
++            size_t(frontier_ - e.req->prompt.size()) >= e.req->output.size()) {
++            /* The client aborted/finished the request after the previous commit,
++             * but its already-issued ahead verify step is promoted once more.
++             * The terminal snapshot has been taken; do not capture or advance the
++             * observer state for this orphaned step. */
++            stale_ahead_ = true;
++            RAD_INFO("KVMEM_AHEAD_STALE request=%llu frontier=%u prompt=%zu output=%zu",
++                (unsigned long long)e.seq, frontier_, e.req->prompt.size(), e.req->output.size());
++            return RAD_OK;
++        }
+         if (!e.is_prefill && pipeline_enabled_ && options_.budget_tokens &&
+             policy_ && e.req && !pending_io() && !replaying_) {
+             /* Fast path: this decode step and the next one stay below the
+@@ -1163,6 +1175,10 @@ int StatisticsObserver::collect(const rad::StepPlan& plan, const rad::Scheduler:
+     try {
+         require(plan.e.size() == 1 && result.n_seq == 1 && plan.e[0].seq == active_request_,
+                 "statistics collection identity mismatch");
++        if (stale_ahead_) {
++            stale_ahead_ = false;
++            return RAD_OK;
++        }
+         if (plan.e[0].is_prefill && prefill_collected_) {
+             // The native drafter may reserve ALL paged groups beyond the trunk
+             // frontier, even when a mid-prefill step proposes no token. A zero-
+diff --git a/backends/radiance/adapter/statistics_observer.hpp b/backends/radiance/adapter/statistics_observer.hpp
+index 8d2095d..9f282cc 100644
+--- a/backends/radiance/adapter/statistics_observer.hpp
++++ b/backends/radiance/adapter/statistics_observer.hpp
+@@ -224,6 +224,7 @@ private:
+     bool pipeline_enabled_ = false;
+     bool pipeline_step_ = false;   // this decode step runs without host capture
+     bool ahead_pending_ = false;   // next begin() follows an issue_ahead forward
++    bool stale_ahead_ = false;     // orphaned ahead step after client abort/finish
+     uint32_t current_n_tokens_ = 0; // verify rows of the step in flight
+     bool replaying_ = false, replay_done_ = false;
+     uint32_t replay_start_ = 0;
+-- 
+2.55.0.windows.3
+
