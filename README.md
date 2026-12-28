@@ -72,6 +72,7 @@ Source snapshots (git archive tarballs) and SHA256 are in [snapshots/](snapshots
 |---|---|
 | [ORIGIN.md](ORIGIN.md), [ORIGIN.en.md](ORIGIN.en.md) | Why this experiment exists; video/32K → KVMem → 2.2/2.9 port story; AI pitfalls |
 | [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) | Questions, prompts, configs, results, failures, fixes, per-test provenance |
+| [ROADMAP.md](ROADMAP.md) | 后续验证计划 / Follow-up Validation Plan; cleanup-candidate isolation, 6500 rerun, clean port, upstream RFC/PR, SSR/DFlash/performance rules |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Detailed **manual deployment tutorial** and honest difficulty assessment |
 | [MIX_FREEZE.md](MIX_FREEZE.md) | Frozen commit/tree/binary/model/config/snapshot hashes and per-test commit mapping |
 | [PROVENANCE.md](PROVENANCE.md) | Upstream URLs, commits, layers, file-origin map, licenses |
