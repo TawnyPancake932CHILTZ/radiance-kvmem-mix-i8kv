@@ -40,6 +40,15 @@ It is **not** an official Radiance or KVMem release. It is **not** a clean Radia
 
 The story behind it is in [ORIGIN.md](ORIGIN.md) / [ORIGIN.en.md](ORIGIN.en.md).
 
+## Version naming / 版本号说明
+
+- **`v0.1.0-mix-exp` 是本结果仓的实验发布版本号**（第一个 mix 实验版），**不是 KVMem 或 Radiance 的版本号**。
+- 组件版本：
+  - **Radiance**：2.2.0 上游树 + 2.9.0 Windows port 的混合（"2.2/2.9 mix"），commit `1902525`
+  - **KVMem**：**0.21.0**（仓库 `VERSION` 文件；基于上游 `kvmem/kvmem` master `10c1292` 的本地适配分支 `b589ab1`；上游最新官方 release 是 `v0.20.poly2`）
+  - **模型**：Qwen4-35B-A3B IQ4R-V4 DF2（IQ4R-V4，i8 KV）
+  - 结果 tag：`v0.1.0-mix-exp`
+
 ## Fixed tested combination
 
 | Component | Location / branch | Commit | Tree SHA256-like git tree |
