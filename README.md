@@ -124,6 +124,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 | [ROADMAP.md](ROADMAP.md) | 后续验证计划 / Follow-up Validation Plan; cleanup-candidate isolation, 6500 rerun, clean port, upstream RFC/PR, SSR/DFlash/performance rules |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Detailed **manual deployment tutorial** and honest difficulty assessment |
 | [MIX_FREEZE.md](MIX_FREEZE.md) | Frozen commit/tree/binary/model/config/snapshot hashes and per-test commit mapping |
+| [MIX_COMPOSITION.md](MIX_COMPOSITION.md) | How much of the mix is 2.2 vs 2.9 — file/line-level measurement (2026-12-29) |
 | [PROVENANCE.md](PROVENANCE.md) | Upstream URLs, commits, layers, file-origin map, licenses |
 | [CODE_AUDIT.md](CODE_AUDIT.md) | What we audited, what we found, what AI-assisted code can/cannot prove |
 | [patches/](patches/README.md) | Supplemental patch series; **not** a standalone replay of the mix |

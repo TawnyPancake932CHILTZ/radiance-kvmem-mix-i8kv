@@ -1,4 +1,6 @@
 # MIX_FREEZE — Radiance 2.2/2.9 + KVMem 0.21.0 / v0.1.0-mix-exp
+> **混合成分量化 / Composition:** 文件级 94.8% 与 clean 2.9 逐字节一致；文本行级 99.6% 与 clean 2.9 相同；2.2 独有 0.0%、混合特有 0.4%。详见 [MIX_COMPOSITION.md](MIX_COMPOSITION.md)。
+
 
 > **版本号说明 / Version naming:** **`Radiance 2.2/2.9 + KVMem 0.21.0 / v0.1.0-mix-exp`** — 原始组件版本在前，混合实验版本号在斜杠后。`v0.1.0-mix-exp` 是本结果仓的实验发布号，不是 KVMem / Radiance 版本号；KVMem 为 **0.21.0**（上游 `kvmem/kvmem` master `10c1292` 的本地适配分支 `b589ab1`；上游最新官方 release 为 `v0.20.poly2`）；Radiance 是 2.2.0 上游树 + 2.9.0 Windows port 的混合。
 
