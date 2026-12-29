@@ -1,5 +1,8 @@
 # MIX_FREEZE - v0.1.0-mix-exp
 
+> **社区个人实验版本（非官方）**：本文件固定的是一个个人社区实验版本的组合与证据，不是 AMD / Radiance / KVMem / Qwen 官方发布，未经官方审核或官方测试；请勿用于生产、隐私或重要数据场景，不承诺维护或支持。
+> **Personal community experiment — unofficial; not for production; no maintenance or support guaranteed.**
+
 This file pins the exact state and evidence for the **tested mixed experiment**. It does not describe a clean Radiance 2.9 port.
 
 ## Fixed combination

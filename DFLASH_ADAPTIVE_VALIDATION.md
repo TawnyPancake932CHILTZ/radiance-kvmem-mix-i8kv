@@ -1,5 +1,8 @@
 # DFlash 自适应窗口 / min-accept 实验（独立实验，不属于 v0.1.0）
 
+> **社区个人实验记录（非官方）**：不是 AMD / Radiance / KVMem / Qwen 官方发布，未经官方审核；AI 代码审计不能替代独立人工审查；不承诺维护。
+
+
 日期：2026-12-29
 新环境：`H:\RDNA3LAB-DFlash-Adaptive`（H 盘顶层独立目录；旧 `H:\RDNA3LAB-KVMEM` 未动）
 分支：KVMem `exp/dflash-block-adaptive` @ `775464f`（父：tested mix `b589ab1`）；Radiance 仍 `1902525`

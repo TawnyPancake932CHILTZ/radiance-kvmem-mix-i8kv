@@ -1,5 +1,17 @@
 # Radiance 2.2/2.9 mixed experimental build with KVMem and I8KV
 
+> ## ⚠️ 社区个人实验版本（非官方）— 请勿乱用 / Personal community experiment
+>
+> **这是一个社区个人实验版本**，由个人发起、AI 辅助实现与测试，**不是 AMD / Radiance / AI_radiance / KVMem / Qwen 的官方版本，也没有经过任何官方审核或官方测试**。代码审计主要由 AI 完成，不能替代独立人工审查。
+>
+> - **不要用于生产、工作、隐私或重要数据场景**；请假定可能存在崩溃、重复/错误输出、显存或数据风险。
+> - 仅在本 README 列明的配置（RX 7800 XT / gfx1101 / Windows 11 / 指定模型）上做过有限实测；其他硬件/环境不保证。
+> - 不承诺维护、修复或支持；用者自担风险。
+> - 需要可靠版本请使用 Radiance / KVMem 官方发布。
+> - 请勿把本 tag、源码或 Release 声称为官方版本，或暗示获得 Radiance / KVMem / AMD / Qwen 背书。
+>
+> **Personal community experiment — unofficial, not production-ready.** Not reviewed or endorsed by AMD, Radiance, AI_radiance, KVMem or Qwen. AI-performed audit is not a substitute for independent human review. Expect crashes, repetition, wrong output or other defects; use at your own risk; no maintenance or support guaranteed.
+
 > ## ⚠️ Upstream Supersession Notice / 上游替代声明
 >
 > **本分支仅用于保存 Radiance 2.2／2.9 混合实验及其复现结果，不推荐用于新的部署。**

@@ -1,5 +1,8 @@
 # DFlash adaptive-window / min-accept experiment (separate from v0.1.0)
 
+> **Personal community experiment record — unofficial.** Not endorsed or reviewed by AMD, Radiance, AI_radiance, KVMem or Qwen; AI-performed audit is not independent human review; no maintenance guaranteed.
+
+
 Date: 2026-12-29
 New lab: `H:\RDNA3LAB-DFlash-Adaptive` (top-level directory on drive H; the old `H:\RDNA3LAB-KVMEM` was not touched)
 Branch: KVMem `exp/dflash-block-adaptive` @ `775464f` (parent: tested mix `b589ab1`); Radiance still `1902525`
