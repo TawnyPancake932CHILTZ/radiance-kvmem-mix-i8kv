@@ -160,3 +160,34 @@ ssd-cache-cleanup/
 7. 统计数据与发布更新（只更新 main/新 tag，不改 v0.1.0）
 
 > 本计划可以继续更新；任何新结果必须标注对应隔离环境、commit、配置和构建哈希。`v0.1.0-mix-exp` 的冻结验证记录保持不变。
+
+## 10. 2026-12-29 状态更新（clean port / 上游节奏 / 决策）
+
+### 10.1 混合版成分（已量化，见 MIX_COMPOSITION.md）
+
+- 文件级：94.8%（2242/2365）与 clean 2.9 逐字节一致；2.2.0 上游独有 = 0 文件。
+- 文本行级：99.6% 与 clean 2.9 相同；2.2 独有 0.0%（8 行）；混合特有 0.4%（4,280 行）。
+- 相对 clean 2.9 的文本差异：+4,904 / −218 行（约 5,122 行、113 个文本文件）。
+- 结论：混合版主体就是 2.9；“2.2 成分”主要是 KVMem 0.21 的 Radiance 2.2 ABI43 整合层（`af5807b`）并入 2.9 后的净差异。
+
+### 10.2 clean Radiance 2.9 port 摸底（未完成，WIP 本地）
+
+- 新分支/worktree：`port/radiance-2.9-kvmem` @ `79db6aa`（`H:/RDNA3LAB-KVMEM/experiments/clean-port-attempt`），**未推送**。
+- 已 cherry-pick 5 个 KVMem port 提交（`a2fda2f`、`85e8d1c`、`690d460`、`a403d2e`、`98631b6`），并同步 CMake / `core/kvmem` / `core/platform` / 多个 observer 接口头文件。
+- 构建进展：能编到 KVMem adapter；当前卡在链接层缺 `KVManager` 的 2.2 方法（`mirror_adapter_metadata`、`FullTable`、`window_epoch/window_floor` 等）和 `Ctx::kv_observe_live` 等——这些钩子来自 `af5807b`（218 文件 / +8,402 行），不在那 5 个 port 提交里。
+- 判断：**从 clean seed 重做 clean port 成本高、收益有限**（混合版已 99.6% 是 2.9）；暂停，不再硬啃。WIP 保留作探索记录。
+
+### 10.3 上游节奏与决策（2026-12-29）
+
+- Radiance 上游很快：v2.2.0 2026-11-19 → v2.9.0 2026-12-10（21 天）→ v2.13.0 2026-12-23（再 13 天）。
+- KVMem：2.2.0 ABI43 支持 2026-11-23 加入（2.2.0 发布 4 天后）；**尚无 2.9 支持**；最新 release 是 v0.20.poly2（2026-12-13，PolyStrata）。
+- KVMem 整体非常活跃（12-29 仍大量合并 PR；12-29 还改过 radiance-v2 补丁），但 Radiance 后端跟进明显慢于 Radiance 发布节奏；最新 Radiance 专属 release 是 v0.19.rad1（2026-11-13，1.17 时代）。
+- 决策：**不向 upstream 提 issue / RFC / PR（用户决定）**；**不做 clean port**；等待官方适配 KVMem 的新版本（2.9+）。期间只做维护/可选小项。
+- 参考：`COMPATIBILITY.md`（兼容性引导）、`REPRODUCE_STEP_BY_STEP.md`（1:1 复现）。
+
+### 10.4 待办（可选）
+
+- loop guard（可选、默认关）——未做。
+- DFlash adaptive / variable-row ahead —— 已记限制（`DFLASH_ADAPTIVE_VALIDATION.md`），暂停。
+- 完整 pressure pipeline、SSD-only、统计基准 —— 未做。
+- 官方支持 2.9+ 后再评估迁移。
