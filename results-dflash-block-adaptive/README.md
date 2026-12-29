@@ -3,6 +3,7 @@
 日期：2026-12-29
 实验目录：`H:\RDNA3LAB-DFlash-Adaptive`（H 盘新建的独立目录，旧环境 `H:\RDNA3LAB-KVMEM` 完全没动）
 代码分支：`exp/dflash-block-adaptive` @ `775464f`（从 tested mix `b589ab1` 拉出）
+English version: [README.en.md](README.en.md)
 
 ---
 

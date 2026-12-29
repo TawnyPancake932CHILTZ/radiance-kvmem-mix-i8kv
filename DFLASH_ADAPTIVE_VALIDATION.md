@@ -5,6 +5,7 @@
 分支：KVMem `exp/dflash-block-adaptive` @ `775464f`（父：tested mix `b589ab1`）；Radiance 仍 `1902525`
 详细报告：[results-dflash-block-adaptive/README.md](results-dflash-block-adaptive/README.md)
 代码审计：[results-dflash-block-adaptive/CODE_AUDIT.md](results-dflash-block-adaptive/CODE_AUDIT.md)
+English: [DFLASH_ADAPTIVE_VALIDATION.en.md](DFLASH_ADAPTIVE_VALIDATION.en.md)
 
 ## 一句话
 
