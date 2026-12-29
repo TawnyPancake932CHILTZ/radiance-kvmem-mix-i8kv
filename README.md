@@ -1,4 +1,4 @@
-# Radiance 2.2/2.9 mixed experimental build with KVMem and I8KV
+# Radiance 2.2/2.9 + KVMem 0.21.0 / v0.1.0-mix-exp — mixed experimental build (unofficial)
 
 > ## ⚠️ 社区个人实验版本（非官方）— 请勿乱用 / Personal community experiment
 >
@@ -41,6 +41,8 @@ It is **not** an official Radiance or KVMem release. It is **not** a clean Radia
 The story behind it is in [ORIGIN.md](ORIGIN.md) / [ORIGIN.en.md](ORIGIN.en.md).
 
 ## Version naming / 版本号说明
+
+**命名规则：原始组件版本在前，混合实验版本号在斜杠后 —— `Radiance 2.2/2.9 + KVMem 0.21.0 / v0.1.0-mix-exp`。**
 
 - **`v0.1.0-mix-exp` 是本结果仓的实验发布版本号**（第一个 mix 实验版），**不是 KVMem 或 Radiance 的版本号**。
 - 组件版本：
