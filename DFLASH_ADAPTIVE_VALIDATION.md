@@ -49,6 +49,7 @@ English: [DFLASH_ADAPTIVE_VALIDATION.en.md](DFLASH_ADAPTIVE_VALIDATION.en.md)
 - **没测**：90K 压力、prefix、streaming abort、6500、多轮、冷启动、selection/restore。
 - 所以「不再崩」只在此场景成立，**不是完整回归，不能称为已验证修复**。
 - `--draft-depth adaptive` 仍不可用（缺 `dflash_couple_propose` kernel）。
+- **后续尝试（失败）**：只对 min-accept 关 ahead、adaptive 保留 ahead → 仍在 step 69 崩（诊断 `count=6 batch_n_tok=4`），说明 adaptive 与 ahead 也不兼容；该尝试未提交已回退。
 
 ## 数据与脚本
 

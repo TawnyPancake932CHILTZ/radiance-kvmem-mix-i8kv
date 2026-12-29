@@ -73,6 +73,7 @@ Data: `results/*.json`; logs: `logs/`; telemetry: `logs/gpu-telemetry.csv`.
 - **Not tested**: 90K long-context pressure, prefix continuation, streaming abort, 6500 crossing-budget, multi-turn, cold start, selection/restore pressure.
 - So "no longer crashes" holds only for the above scenario; **this is not a full regression and must not be called a validated fix**.
 - Code audit: [CODE_AUDIT.md](CODE_AUDIT.md).
+- **Follow-up attempt (failed, not in the table above)**: tried disabling ahead only for `--draft-min-accept` while keeping it for adaptive window. It still crashed at step 69 with `invalid sequence observation batch`; a temporary diagnostic showed `KVMEM_OBS_SHAPE count=6 batch_n_tok=4 n_spec=5 frame_plan_n_tok=6` (ahead plan 6 rows, actual batch 4 rows). So **adaptive window and ahead are also incompatible under the KVMem observer**; this attempt was uncommitted and reverted. The `775464f` behaviour (disable ahead for both) is the only working mitigation so far; "variable-row verify with ahead" needs deeper scheduler/plan changes.
 
 ---
 

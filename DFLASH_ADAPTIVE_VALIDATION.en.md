@@ -48,6 +48,7 @@ One KVMem file: `backends/radiance/adapter/statistics_observer.cpp` (+9 / −3 l
 - **Not tested**: 90K pressure, prefix, streaming abort, 6500, multi-turn, cold start, selection/restore.
 - So "no longer crashes" holds only for this scenario — **not a full regression, not a validated fix**.
 - `--draft-depth adaptive` is still unavailable (missing `dflash_couple_propose` kernel).
+- **Follow-up attempt (failed)**: disable ahead only for min-accept, keep it for adaptive window → still crashed at step 69 (diagnostic `count=6 batch_n_tok=4`), so adaptive is also incompatible with ahead; uncommitted and reverted.
 
 ## Data and scripts
 

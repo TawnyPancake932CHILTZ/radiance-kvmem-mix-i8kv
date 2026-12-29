@@ -73,6 +73,7 @@ English version: [README.en.md](README.en.md)
 - **没测**：90K 长上下文压力、prefix 续写、streaming abort、6500 跨 budget、多轮、冷启动、selection/restore 压力。
 - 所以「不再崩」只在上述场景成立，**不是完整回归，不能称为已验证修复**。
 - 代码审计见 [CODE_AUDIT.md](CODE_AUDIT.md)。
+- **后续尝试（失败，未进上表）**：想验证「只对 `--draft-min-accept` 关 ahead、让 adaptive window 保留 ahead」。结果仍在 step 69 触发 `invalid sequence observation batch`；临时诊断显示 `KVMEM_OBS_SHAPE count=6 batch_n_tok=4 n_spec=5 frame_plan_n_tok=6`（ahead 计划 6 行、实际 batch 4 行）。说明 **adaptive window 与 ahead 在 KVMem 观察者下也不兼容**；该尝试未提交、已回退。所以 `775464f` 的「两者都关 ahead」是当前唯一可用的缓解方式；要真正做「变长 verify 也能 ahead」需要更深的调度/计划改动。
 
 ---
 
