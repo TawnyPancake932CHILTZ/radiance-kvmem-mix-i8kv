@@ -106,6 +106,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 | [ORIGIN.md](ORIGIN.md), [ORIGIN.en.md](ORIGIN.en.md) | Why this experiment exists; video/32K → KVMem → 2.2/2.9 port story; AI pitfalls |
 | [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) | Questions, prompts, configs, results, failures, fixes, per-test provenance |
 | [CLEANUP_VALIDATION.md](CLEANUP_VALIDATION.md) | Isolated cleanup-candidate regression results and limits (separate from v0.1.0) |
+| [REPRODUCE_STEP_BY_STEP.md](REPRODUCE_STEP_BY_STEP.md), [EN](REPRODUCE_STEP_BY_STEP.en.md) | Plain-language 1:1 reproduction guide (conditions, steps, expected results) |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | KVMem↔Radiance version compatibility and usage guidance (zh+en) |
 | [DFLASH_ADAPTIVE_VALIDATION.md](DFLASH_ADAPTIVE_VALIDATION.md), [EN](DFLASH_ADAPTIVE_VALIDATION.en.md) | DFlash adaptive-window / min-accept adapter experiment (separate from v0.1.0) |
 | [ROADMAP.md](ROADMAP.md) | 后续验证计划 / Follow-up Validation Plan; cleanup-candidate isolation, 6500 rerun, clean port, upstream RFC/PR, SSR/DFlash/performance rules |
@@ -123,7 +124,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 ## Quick start
 
 1. Read the supersession notice at the top.
-2. Read [DEPLOYMENT.md](DEPLOYMENT.md) for a manual walkthrough (high toolchain effort; 43.5 GB model; Windows + ROCm/HIP + VS Build Tools).
+2. Read [REPRODUCE_STEP_BY_STEP.md](REPRODUCE_STEP_BY_STEP.md) (plain-language 1:1, [EN](REPRODUCE_STEP_BY_STEP.en.md)) or [DEPLOYMENT.md](DEPLOYMENT.md) for a manual walkthrough (high toolchain effort; 43.5 GB model; Windows + ROCm/HIP + VS Build Tools).
 3. Pin the exact tested mix via [MIX_FREEZE.md](MIX_FREEZE.md); verify tarball/binary/model hashes.
 4. For ≤64K normal use, prefer the no-KVMem baseline (Radiance 2.9 + DFlash2-7). It was faster in every A/B case.
 5. For 90K-class context or prefix continuation, this mix is the experiment — with the limits above.

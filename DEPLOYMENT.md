@@ -30,10 +30,11 @@ Tested environment:
 | GPU | AMD RX 7800 XT 16 GB, gfx1101 |
 | OS | Windows 11 build 26200 (x64) |
 | CPU/RAM | AMD CPU / 31.9 GB RAM |
-| ROCm/HIP | 10.1.0-gfx110x SDK (lab path was `H:/LocalAI/sdk/rocm-10.1.0-gfx110x`) |
-| Compiler | Visual Studio 2022 Build Tools, `vcvars64.bat` |
+| ROCm/HIP | ROCm 10.1.0-gfx110x SDK (lab path `H:/LocalAI/sdk/rocm-10.1.0-gfx110x`); `hipconfig --version` = 7.16.26385-7da43026e4 (HIP 7.16.26385, git 7da43026e4) |
+| Compiler | Visual Studio 2022 Build Tools 17.14.47 (installation 17.14.38010.16), MSVC 19.44.35230, Windows SDK 10.0.26100.0; `vcvars64.bat` |
 | CMake / Ninja | CMake 4.5.2 / Ninja 1.13.2 |
-| Python | 3.12 virtualenv |
+| Python | Python 3.12.16 virtualenv; psutil 7.2.2 (scripts/console only) |
+| Git | 2.55.0.windows.3 |
 | Model | Qwen4-35B-A3B IQ4R-V4 DF2 `.rad`, 43,512,446,976 bytes |
 | Free disk | model + source/build + SSD cache; reserve ≥120 GB to be safe |
 

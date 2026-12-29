@@ -39,6 +39,7 @@ One file only: `backends/radiance/adapter/statistics_observer.cpp`, two small ch
 | Experiment drive / H: | WD_BLACK SN7100 2 TB NVMe (lab and KVMem SSD cache) |
 | Other storage | WDC WD2500BEVT 250 GB HDD; WDC WD5000AAKX 500 GB HDD |
 | OS | Windows 11 Pro, 10.0.26200 (build 26200), 64-bit |
+| Toolchain | ROCm 10.1.0-gfx110x (HIP 7.16.26385-7da43026e4) / VS Build Tools 2022 17.14.47 (MSVC 19.44.35230, Windows SDK 10.0.26100.0) / CMake 4.5.2 / Ninja 1.13.2 / Python 3.12.16 (psutil 7.2.2, scripts only) / Git 2.55.0.windows.3 |
 
 ---
 

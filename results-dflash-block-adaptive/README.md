@@ -39,6 +39,7 @@ English version: [README.en.md](README.en.md)
 | 实验盘 / H: | WD_BLACK SN7100 2 TB NVMe（实验目录与 KVMem SSD cache 所在） |
 | 其他存储 | WDC WD2500BEVT 250 GB HDD；WDC WD5000AAKX 500 GB HDD |
 | 系统 | Windows 11 专业版，10.0.26200（build 26200），64 位 |
+| 工具链 | ROCm 10.1.0-gfx110x（HIP 7.16.26385-7da43026e4）/ VS Build Tools 2022 17.14.47（MSVC 19.44.35230，Windows SDK 10.0.26100.0）/ CMake 4.5.2 / Ninja 1.13.2 / Python 3.12.16（psutil 7.2.2，仅脚本）/ Git 2.55.0.windows.3 |
 
 ---
 
