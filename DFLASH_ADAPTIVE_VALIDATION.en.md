@@ -5,6 +5,7 @@ New lab: `H:\RDNA3LAB-DFlash-Adaptive` (top-level directory on drive H; the old 
 Branch: KVMem `exp/dflash-block-adaptive` @ `775464f` (parent: tested mix `b589ab1`); Radiance still `1902525`
 Full report: [results-dflash-block-adaptive/README.md](results-dflash-block-adaptive/README.md) · [English](results-dflash-block-adaptive/README.en.md)
 Code audit: [results-dflash-block-adaptive/CODE_AUDIT.md](results-dflash-block-adaptive/CODE_AUDIT.md)
+Test platform: Ryzen 7 3800X (8C/16T) / 32 GB DDR4-3200 (4×8 GB) / ASUS ROG STRIX B550-A GAMING (BIOS 3621) / RX 7800 XT 16 GB (gfx1101, driver 32.0.32031.5009) / C: HYV1TBX3(Pro) 1 TB NVMe, H: WD_BLACK SN7100 2 TB NVMe; Windows 11 Pro build 26200. See [full report](results-dflash-block-adaptive/README.en.md#test-platform).
 中文: [DFLASH_ADAPTIVE_VALIDATION.md](DFLASH_ADAPTIVE_VALIDATION.md)
 
 ## One line

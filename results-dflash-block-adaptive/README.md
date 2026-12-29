@@ -27,6 +27,21 @@ English version: [README.en.md](README.en.md)
 
 ---
 
+## 测试平台
+
+| 部件 | 型号 / 规格 |
+|---|---|
+| CPU | AMD Ryzen 7 3800X（8 核 16 线程，最高 4.4 GHz） |
+| 内存 | 32 GB（4 × 8 GB）DDR4-3200 |
+| 主板 | ASUS ROG STRIX B550-A GAMING；BIOS 3621（2025-01-13） |
+| 显卡 | AMD Radeon RX 7800 XT 16 GB，RDNA3 / gfx1101；驱动 32.0.32031.5009 |
+| 系统盘 / C: | HYV1TBX3(Pro) 1 TB NVMe |
+| 实验盘 / H: | WD_BLACK SN7100 2 TB NVMe（实验目录与 KVMem SSD cache 所在） |
+| 其他存储 | WDC WD2500BEVT 250 GB HDD；WDC WD5000AAKX 500 GB HDD |
+| 系统 | Windows 11 专业版，10.0.26200（build 26200），64 位 |
+
+---
+
 ## 二、实验怎么做的
 
 同一个 15K 英文填充 + 中文 CPU 历史问题，temperature=0（固定内容，结果可比较），生成 1600 tokens high reasoning，RX 7800 XT 16GB，i8 KV，KVMem budget 24576。

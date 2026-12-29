@@ -27,6 +27,21 @@ One file only: `backends/radiance/adapter/statistics_observer.cpp`, two small ch
 
 ---
 
+## Test platform
+
+| Component | Model / spec |
+|---|---|
+| CPU | AMD Ryzen 7 3800X (8 cores / 16 threads, up to 4.4 GHz) |
+| Memory | 32 GB (4 × 8 GB) DDR4-3200 |
+| Motherboard | ASUS ROG STRIX B550-A GAMING; BIOS 3621 (2025-01-13) |
+| GPU | AMD Radeon RX 7800 XT 16 GB, RDNA3 / gfx1101; driver 32.0.32031.5009 |
+| System drive / C: | HYV1TBX3(Pro) 1 TB NVMe |
+| Experiment drive / H: | WD_BLACK SN7100 2 TB NVMe (lab and KVMem SSD cache) |
+| Other storage | WDC WD2500BEVT 250 GB HDD; WDC WD5000AAKX 500 GB HDD |
+| OS | Windows 11 Pro, 10.0.26200 (build 26200), 64-bit |
+
+---
+
 ## 2. How the experiment was run
 
 Same setup for every run: a 15K-token English filler + a Chinese question about CPU history, `temperature=0` (fixed output), 1600 tokens of high reasoning, RX 7800 XT 16 GB, i8 KV, KVMem budget 24576.

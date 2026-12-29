@@ -5,6 +5,7 @@
 分支：KVMem `exp/dflash-block-adaptive` @ `775464f`（父：tested mix `b589ab1`）；Radiance 仍 `1902525`
 详细报告：[results-dflash-block-adaptive/README.md](results-dflash-block-adaptive/README.md)
 代码审计：[results-dflash-block-adaptive/CODE_AUDIT.md](results-dflash-block-adaptive/CODE_AUDIT.md)
+测试平台：Ryzen 7 3800X（8C/16T）/ 32 GB DDR4-3200（4×8 GB）/ ASUS ROG STRIX B550-A GAMING（BIOS 3621）/ RX 7800 XT 16 GB（gfx1101，驱动 32.0.32031.5009）/ C: HYV1TBX3(Pro) 1 TB NVMe、H: WD_BLACK SN7100 2 TB NVMe；Windows 11 Pro build 26200。详见[详细报告](results-dflash-block-adaptive/README.md#测试平台)。
 English: [DFLASH_ADAPTIVE_VALIDATION.en.md](DFLASH_ADAPTIVE_VALIDATION.en.md)
 
 ## 一句话
