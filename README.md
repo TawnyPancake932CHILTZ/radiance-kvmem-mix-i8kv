@@ -125,6 +125,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Detailed **manual deployment tutorial** and honest difficulty assessment |
 | [MIX_FREEZE.md](MIX_FREEZE.md) | Frozen commit/tree/binary/model/config/snapshot hashes and per-test commit mapping |
 | [MIX_COMPOSITION.md](MIX_COMPOSITION.md) | How much of the mix is 2.2 vs 2.9 — file/line-level measurement (2026-12-29) |
+| [examples/](examples/README.md) | Example model output (pelican-bicycle.html; not a KVMem validation result) |
 | [PROVENANCE.md](PROVENANCE.md) | Upstream URLs, commits, layers, file-origin map, licenses |
 | [CODE_AUDIT.md](CODE_AUDIT.md) | What we audited, what we found, what AI-assisted code can/cannot prove |
 | [patches/](patches/README.md) | Supplemental patch series; **not** a standalone replay of the mix |
