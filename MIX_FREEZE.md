@@ -1,6 +1,6 @@
 # MIX_FREEZE — Radiance 2.2/2.9 + KVMem 0.21.0 / v0.1.0-mix-exp
 
-KVMem 的版本是 **0.21.0**（上游 master `10c1292` 的本地适配分支 `b589ab1`；上游最新官方 release 为 `v0.20.poly2`）；Radiance 是 2.2.0 上游树 + 2.9.0 Windows port 的混合。
+> **版本号说明 / Version naming:** **`Radiance 2.2/2.9 + KVMem 0.21.0 / v0.1.0-mix-exp`** — 原始组件版本在前，混合实验版本号在斜杠后。`v0.1.0-mix-exp` 是本结果仓的实验发布号，不是 KVMem / Radiance 版本号；KVMem 为 **0.21.0**（上游 `kvmem/kvmem` master `10c1292` 的本地适配分支 `b589ab1`；上游最新官方 release 为 `v0.20.poly2`）；Radiance 是 2.2.0 上游树 + 2.9.0 Windows port 的混合。
 
 > **社区个人实验版本（非官方）**：本文件固定的是一个个人社区实验版本的组合与证据，不是 AMD / Radiance / KVMem / Qwen 官方发布，未经官方审核或官方测试；请勿用于生产、隐私或重要数据场景，不承诺维护或支持。
 > **Personal community experiment — unofficial; not for production; no maintenance or support guaranteed.**
