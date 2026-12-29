@@ -10,3 +10,9 @@ This repository redistributes **patches, scripts, documentation and source snaps
 Model weights (Qwen4-35B-A3B IQ4R-V4 DF2) are **not** included and are governed by their own license.
 
 The documentation and our patches are provided under Apache-2.0 with upstream notices preserved. No endorsement by Radiance, AI_radiance, KVMem, AMD or Qwen is implied.
+
+## Additional notices: DFlash adaptive experiment (`results-dflash-block-adaptive/`, 2026-12-29)
+
+- **KVMem fork branch** `TawnyPancake932CHILTZ/kvmem` — `exp/dflash-block-adaptive` @ `775464f9eee9f79ae0c3328139969d04b0a19f66` (parent `b589ab1b...`; upstream `kvmem/kvmem` master `10c1292`), **Apache-2.0**. This branch modifies `backends/radiance/adapter/statistics_observer.cpp` (+9/-3): allow block-drafter adaptive window; disable ahead when verify rows vary. It is an independent fork modification, not a KVMem release, not endorsed by KVMem. Upstream `LICENSE` retained; KVMem has no upstream `NOTICE`. Change notice: commit message + `results-dflash-block-adaptive/CODE_AUDIT.md`.
+- **AMD ADL SDK (MIT)** — `results-dflash-block-adaptive/scripts/gpu_telemetry.py` follows the ADL adapter-info / PMLog struct layouts and sensor ids from AMD's public ADL headers (`adl_sdk.h`, `adl_structures.h`, `adl_defines.h`), Copyright (c) 2016 - 2022 Advanced Micro Devices, Inc., MIT License. The MIT permission text is included in the script header and in `LICENSES/AMD-ADL-MIT.txt`. No AMD endorsement implied.
+- New report, audit, JSON results, CSV/logs and script in `results-dflash-block-adaptive/` are provided under Apache-2.0 with the repository `LICENSE` (except the AMD ADL SDK portions noted above).

@@ -56,3 +56,17 @@ Commands/checks run:
 - [ ] Preserve upstream LICENSE/NOTICE and add AI-assisted disclosure (this file + README).
 - [ ] Run a license scanner on the full source snapshot if publishing the whole tree (e.g., ScanCode) and resolve any third-party notices.
 - [ ] Keep the tested mix frozen; do not silently mix cleanup/clean-port changes into `v0.1.0-mix-exp`.
+
+## Follow-up audit: `exp/dflash-block-adaptive` (KVMem adapter change, 2026-12-29)
+
+Scope: KVMem `exp/radiance-mix-i8-port` @ `b589ab1` .. `exp/dflash-block-adaptive` @ `775464f` (1 commit; 1 file modified: `backends/radiance/adapter/statistics_observer.cpp`, +9/-3); Radiance unchanged (`1902525`).
+
+- No new files in the diff; `git diff --check` clean; no new external URL/copyright/SPDX/TODO markers; no private paths in the diff.
+- Build: isolated `H:/RDNA3LAB-DFlash-Adaptive/build`; 499 steps, exit 0; EXE SHA256 `6EE520C675E3223B588D5BB4B96B8B5010C0453422D2C5EFF868ED270CA15A0B`.
+- Change: (1) allow `RAD_DRAFT_BLOCK` drafter (DFlash2) to use `--draft-window adaptive`; (2) disable the KVMem ahead fast path when `draft_window == Adaptive` or `draft_min_accept > 0` (verify row count can vary), with new diagnostic `KVMEM_PIPE_DISABLED`. Reviewed all `pipeline_enabled_` guards (`observer_pipeline`, `can_issue_ahead`, `begin`) — consistent.
+- Evidence: 15K+1600 high reasoning, temp 0, single session. fixed K=7 51.17/56.17 tok/s; adaptive window 55.63/59.76/47.36; min-accept 3.0 48.24 (gating off→on→off, no crash). Prior `invalid sequence observation batch` did not recur. Not a speedup.
+- **Limits**: mitigation, not a root fix; only one scenario tested — **not** 90K/pressure, prefix, abort, 6500, multi-turn, restore, cold start; adaptive temperature=0 outputs not byte-identical across runs; not a validated fix. AI-performed audit; not independent human review.
+- License: KVMem Apache-2.0, upstream LICENSE retained; the modified file has no upstream copyright header; change notice = commit message + `results-dflash-block-adaptive/CODE_AUDIT.md`; no KVMem NOTICE file in upstream. Radiance LICENSE/NOTICE unchanged and retained. `scripts/gpu_telemetry.py` uses AMD ADL SDK (MIT) struct/sensor definitions — attribution in script header and `LICENSES/AMD-ADL-MIT.txt`.
+- Verdict: no blocking finding for the **experimental** report/branch with these caveats; not for production or upstream merge before full regression + human review.
+
+Full audit: [results-dflash-block-adaptive/CODE_AUDIT.md](results-dflash-block-adaptive/CODE_AUDIT.md).

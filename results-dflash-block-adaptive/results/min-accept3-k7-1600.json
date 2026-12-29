@@ -1,0 +1,33 @@
+{
+  "test": "lab_min_accept3_k7_1600",
+  "wall_s": 53.9,
+  "usage": {
+    "prompt_tokens": 15061,
+    "completion_tokens": 1600,
+    "total_tokens": 16661,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1600
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 15061,
+    "prompt_ms": 20703.1383,
+    "prompt_per_token_ms": 1.3746191023172432,
+    "prompt_per_second": 727.4742496406934,
+    "predicted_n": 1600,
+    "predicted_ms": 33150.074,
+    "preempted_ms": 0.0,
+    "predicted_per_token_ms": 20.7317535959975,
+    "predicted_per_second": 48.23518644332438,
+    "ttft_ms": 20707.202699999998,
+    "total_ms": 53857.276699999995,
+    "draft_n": 2758,
+    "draft_n_accepted": 469
+  },
+  "finish": "length",
+  "text_sha256": "9a8a163f38125b55c39c8ddc5db14dd436597cd429b6fa2fa481fbd77c9d72aa"
+}

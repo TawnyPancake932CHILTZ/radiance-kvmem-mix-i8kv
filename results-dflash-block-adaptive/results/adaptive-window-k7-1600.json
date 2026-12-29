@@ -1,0 +1,34 @@
+{
+  "test": "lab_adaptive_window_k7_1600",
+  "wall_s": 52.03,
+  "usage": {
+    "prompt_tokens": 15061,
+    "completion_tokens": 1600,
+    "total_tokens": 16661,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1600
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 15061,
+    "prompt_ms": 23273.9352,
+    "prompt_per_token_ms": 1.5453114135847552,
+    "prompt_per_second": 647.1187562643038,
+    "predicted_n": 1600,
+    "predicted_ms": 28742.2626,
+    "preempted_ms": 0.0,
+    "predicted_per_token_ms": 17.975148592870543,
+    "predicted_per_second": 55.632363473013434,
+    "ttft_ms": 23280.5422,
+    "total_ms": 52022.8048,
+    "draft_n": 2029,
+    "draft_n_accepted": 929
+  },
+  "finish": "length",
+  "text_sha256": "bc0383f313dca0906c0a54dd180622acddfffb2bc0c6af109b692e73da05ea89",
+  "text_tail": ", ended NetBurst; Core 2 Quad (Kentsfield, 2006 Q4/Q1 2007); Intel Core 2 Extreme. AMD: AMD \"Brisbane\"/K10 (Barcelona) launched Q1 2007 delayed; AMD Athlon 64 X2, Turion 64 X2 (2006). AMD acquired ATI in 2006.\n- 2007: Intel Penryn (45nm, 2007 Q4 for mobile/desktop Q1 2008); AMD Barcelona (K10, Sept "
+}

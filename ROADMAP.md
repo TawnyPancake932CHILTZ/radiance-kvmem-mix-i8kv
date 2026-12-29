@@ -141,6 +141,14 @@ ssd-cache-cleanup/
 - 记录配置、KVMem 统计、TTFT、正确性和失败模式；与 RAM-backed 配置对照。
 - 在没有证据前，不宣称 SSD-only 已验证。
 
+## 8.1 DFlash adaptive 实验状态（2026-12-29，独立环境）
+
+- 新环境 `H:\RDNA3LAB-DFlash-Adaptive`；KVMem `exp/dflash-block-adaptive` @ `775464f`（父 tested mix `b589ab1`），Radiance `1902525` 未变。
+- 补丁：1 个文件 +9/-3：允许 block drafter 用 `--draft-window adaptive`；adaptive/min-accept 时关闭 ahead 快路径。
+- 结果（15K+1600，temp 0）：fixed K=7 51.2 / 56.2；adaptive 55.6 / 59.8 / 47.4；min-accept 3.0 48.2 tok/s。**无稳定提速；fixed K=7 仍是推荐。**
+- 仅一个场景，不是完整回归（90K/prefix/abort/6500 未在该分支测试）；`--draft-depth adaptive` 仍缺 kernel。详见 `DFLASH_ADAPTIVE_VALIDATION.md`。
+- 审计：`results-dflash-block-adaptive/CODE_AUDIT.md`；许可证：KVMem/Radiance Apache-2.0，ADL SDK MIT（`LICENSES/AMD-ADL-MIT.txt`）。
+
 ## 9. 建议执行顺序
 
 1. 隔离重跑 cleanup candidate（独立 worktree/build/log/state/results）

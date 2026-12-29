@@ -1,0 +1,33 @@
+{
+  "test": "lab_adaptive_window_k7_1600_run2",
+  "wall_s": 48.1,
+  "usage": {
+    "prompt_tokens": 15061,
+    "completion_tokens": 1600,
+    "total_tokens": 16661,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1600
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 15061,
+    "prompt_ms": 21290.1355,
+    "prompt_per_token_ms": 1.4135937520748953,
+    "prompt_per_second": 707.4168222179703,
+    "predicted_n": 1600,
+    "predicted_ms": 26756.6453,
+    "preempted_ms": 0.0,
+    "predicted_per_token_ms": 16.73336166353971,
+    "predicted_per_second": 59.7608549977676,
+    "ttft_ms": 21292.861999999997,
+    "total_ms": 48049.5073,
+    "draft_n": 2013,
+    "draft_n_accepted": 928
+  },
+  "finish": "length",
+  "text_sha256": "e1957a222173ba8281d70685f13027f2f9ed63b533f41b0fa1cdc59a6661f0e4"
+}
