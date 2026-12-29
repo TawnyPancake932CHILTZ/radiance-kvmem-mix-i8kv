@@ -59,6 +59,17 @@ Source snapshots (git archive tarballs) and SHA256 are in [snapshots/](snapshots
 
 This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are potentially portable at the architecture level. **It has only been tested on RX 7800 XT / gfx1101 / Windows.** Other models require rebuilding from source for the target architecture and independently validating numerical correctness, long-context recall, KVMem eviction/replay, and performance. **Do not reuse the gfx1101 binaries directly; identical results are not guaranteed.**
 
+## Compatibility & usage guidance / 兼容性引导
+
+**本仓库的 KVMem fork（`exp/radiance-mix-i8-port` @ `b589ab1`，以及之后的实验分支）只为 tested mix 的混合 Radiance 树（`1902525`）做了适配和验证，不能直接套到别的 Radiance 版本。** 换版本不是「不能用」，而是需要先移植 observer hooks / adapter 并重新回归（就是还没做的 clean 2.9 port）。
+
+- ✅ 这套 tested mix：固定 tag `v0.1.0-mix-exp` + 按 `DEPLOYMENT.md` / `MIX_FREEZE.md` 的配置
+- ⚠️ 官方 Radiance 2.2：用上游 KVMem 自己的 2.2 适配补丁
+- ❌ 官方 / Windows-port Radiance 2.9：clean port 尚未完成
+- ❌ 其他模型 / GPU：需适配、重建、独立验证
+
+详见 **[COMPATIBILITY.md](COMPATIBILITY.md)**（选择路线、绑定原因、失败信号、英文摘要）。
+
 ## What was tested (tested mix `b589ab1` + `1902525`)
 
 | Test | Prompt / setup | Result |
@@ -95,6 +106,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 | [ORIGIN.md](ORIGIN.md), [ORIGIN.en.md](ORIGIN.en.md) | Why this experiment exists; video/32K → KVMem → 2.2/2.9 port story; AI pitfalls |
 | [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) | Questions, prompts, configs, results, failures, fixes, per-test provenance |
 | [CLEANUP_VALIDATION.md](CLEANUP_VALIDATION.md) | Isolated cleanup-candidate regression results and limits (separate from v0.1.0) |
+| [COMPATIBILITY.md](COMPATIBILITY.md) | KVMem↔Radiance version compatibility and usage guidance (zh+en) |
 | [DFLASH_ADAPTIVE_VALIDATION.md](DFLASH_ADAPTIVE_VALIDATION.md), [EN](DFLASH_ADAPTIVE_VALIDATION.en.md) | DFlash adaptive-window / min-accept adapter experiment (separate from v0.1.0) |
 | [ROADMAP.md](ROADMAP.md) | 后续验证计划 / Follow-up Validation Plan; cleanup-candidate isolation, 6500 rerun, clean port, upstream RFC/PR, SSR/DFlash/performance rules |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Detailed **manual deployment tutorial** and honest difficulty assessment |

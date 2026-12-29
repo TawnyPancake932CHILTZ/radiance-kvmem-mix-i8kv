@@ -6,6 +6,8 @@
 
 > **Architecture scope:** this guide and the tested binaries target RDNA3/gfx11, with validation only on RX 7800 XT / gfx1101 / Windows. Other RDNA3 models are potentially portable at the architecture level but must be rebuilt from source for their target architecture and independently validated (numerical correctness, long-context recall, KVMem eviction, performance). Do not reuse the gfx1101 binaries directly; identical results are not guaranteed.
 
+> **KVMem compatibility:** the KVMem branch used here is adapted only to the tested mixed Radiance tree — see [COMPATIBILITY.md](COMPATIBILITY.md).
+
 ## Honest difficulty assessment
 
 **First-time manual reproduction: not easy.** Expect roughly **1–2 hours** if you already know Windows C++/ROCm builds, and longer if you do not. The hard part is the toolchain, not the URL/API:

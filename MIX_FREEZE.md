@@ -112,3 +112,5 @@ Logs copied (sanitized) to `data/logs/`:
 - [ ] Start worker with `RAD_KVMEM_PIPE=1`, cache-sessions=1, budget=24576; wait for ready.
 - [ ] Run short request, A/B, 90K early-fact, prefix continuation; compare with tables above.
 - [ ] Do not attribute mix results to `port/radiance-2.9-i8` or to `exp/mix-cleanup-candidate`.
+
+**KVMem compatibility:** this KVMem branch (`exp/radiance-mix-i8-port` @ `b589ab1`) is adapted only to this mixed Radiance tree; see [COMPATIBILITY.md](COMPATIBILITY.md).

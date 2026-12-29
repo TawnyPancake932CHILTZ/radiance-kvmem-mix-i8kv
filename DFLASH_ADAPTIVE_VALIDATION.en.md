@@ -11,6 +11,10 @@ Code audit: [results-dflash-block-adaptive/CODE_AUDIT.md](results-dflash-block-a
 Test platform: Ryzen 7 3800X (8C/16T) / 32 GB DDR4-3200 (4×8 GB) / ASUS ROG STRIX B550-A GAMING (BIOS 3621) / RX 7800 XT 16 GB (gfx1101, driver 32.0.32031.5009) / C: HYV1TBX3(Pro) 1 TB NVMe, H: WD_BLACK SN7100 2 TB NVMe; Windows 11 Pro build 26200. See [full report](results-dflash-block-adaptive/README.en.md#test-platform).
 中文: [DFLASH_ADAPTIVE_VALIDATION.md](DFLASH_ADAPTIVE_VALIDATION.md)
 
+## Compatibility
+
+This experiment sits on the KVMem mix adapter branch and likewise applies only to the mixed Radiance tree; see [COMPATIBILITY.md](COMPATIBILITY.md).
+
 ## One line
 
 DFlash2 could not use `--draft-window adaptive` (KVMem allowed only a serial drafter) and `--draft-min-accept` crashed when it triggered. This patch makes both run without crashing — **but speed did not improve reliably; fixed K=7 is still the most stable.**

@@ -11,6 +11,10 @@
 测试平台：Ryzen 7 3800X（8C/16T）/ 32 GB DDR4-3200（4×8 GB）/ ASUS ROG STRIX B550-A GAMING（BIOS 3621）/ RX 7800 XT 16 GB（gfx1101，驱动 32.0.32031.5009）/ C: HYV1TBX3(Pro) 1 TB NVMe、H: WD_BLACK SN7100 2 TB NVMe；Windows 11 Pro build 26200。详见[详细报告](results-dflash-block-adaptive/README.md#测试平台)。
 English: [DFLASH_ADAPTIVE_VALIDATION.en.md](DFLASH_ADAPTIVE_VALIDATION.en.md)
 
+## 兼容性
+
+此实验分支建立在 KVMem mix 适配分支之上，同样只适用于混合 Radiance 树；详见 [COMPATIBILITY.md](COMPATIBILITY.md)。
+
 ## 一句话
 
 之前的 DFlash2 开不了 `--draft-window adaptive`（KVMem 只允许 serial drafter），`--draft-min-accept` 一触发就崩；这次补丁让两者可以跑、不再崩。**但速度没有稳定提升，fixed K=7 仍然最稳。**
