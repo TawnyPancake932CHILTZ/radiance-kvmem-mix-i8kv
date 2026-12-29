@@ -106,6 +106,7 @@ This experiment targets the **RDNA3 / gfx11 path**; other RDNA3 models are poten
 | [ORIGIN.md](ORIGIN.md), [ORIGIN.en.md](ORIGIN.en.md) | Why this experiment exists; video/32K → KVMem → 2.2/2.9 port story; AI pitfalls |
 | [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) | Questions, prompts, configs, results, failures, fixes, per-test provenance |
 | [CLEANUP_VALIDATION.md](CLEANUP_VALIDATION.md) | Isolated cleanup-candidate regression results and limits (separate from v0.1.0) |
+| [PUBLICATION_AND_AUDIT_REPORT.md](PUBLICATION_AND_AUDIT_REPORT.md) | Consolidated publication inventory + audit record (2026-12-29) |
 | [REPRODUCE_STEP_BY_STEP.md](REPRODUCE_STEP_BY_STEP.md), [EN](REPRODUCE_STEP_BY_STEP.en.md) | Plain-language 1:1 reproduction guide (conditions, steps, expected results) |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | KVMem↔Radiance version compatibility and usage guidance (zh+en) |
 | [DFLASH_ADAPTIVE_VALIDATION.md](DFLASH_ADAPTIVE_VALIDATION.md), [EN](DFLASH_ADAPTIVE_VALIDATION.en.md) | DFlash adaptive-window / min-accept adapter experiment (separate from v0.1.0) |
